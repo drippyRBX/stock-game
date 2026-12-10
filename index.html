@@ -1,0 +1,2393 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Stock Kings — Multiplayer Stock Game</title>
+<meta name="theme-color" content="#0b0f1a">
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<style>
+:root{
+  --bg:#0b0f1a; --bg2:#0e1526; --card:#141d31; --card2:#1a2742; --input:#0d1526;
+  --text:#eef2ff; --muted:#93a4c3; --border:#24314f;
+  --green:#22c55e; --green2:#16a34a; --red:#f43f5e; --red2:#e11d48;
+  --accent:#f59e0b; --accent2:#f97316; --gold:#fbbf24;
+  --shadow:0 8px 28px rgba(0,0,0,.45); --radius:16px;
+}
+html[data-theme="light"]{
+  --bg:#eef2fa; --bg2:#e2eaf8; --card:#ffffff; --card2:#f0f4fd; --input:#eef2fa;
+  --text:#0f1c33; --muted:#5b6b8c; --border:#d5e0f2;
+  --shadow:0 8px 24px rgba(30,50,100,.14);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  background:radial-gradient(1200px 600px at 80% -10%,rgba(245,158,11,.14),transparent 60%),
+             radial-gradient(900px 500px at -10% 10%,rgba(59,130,246,.16),transparent 60%),var(--bg);
+  color:var(--text); min-height:100vh; font-size:15px; line-height:1.45;
+}
+a{color:var(--accent)}
+button{font-family:inherit;cursor:pointer}
+input,select,textarea{
+  font-family:inherit;font-size:15px;color:var(--text);background:var(--input);
+  border:1.5px solid var(--border);border-radius:12px;padding:11px 13px;width:100%;outline:none;
+}
+input:focus,select:focus,textarea:focus{border-color:var(--accent)}
+label{font-size:12.5px;color:var(--muted);font-weight:600;display:block;margin:12px 0 5px;text-transform:uppercase;letter-spacing:.04em}
+h1,h2,h3{margin:0}
+.hidden{display:none!important}
+.muted{color:var(--muted)} .small{font-size:12.5px} .tiny{font-size:11.5px}
+.up{color:var(--green)} .down{color:var(--red)} .gold{color:var(--gold)}
+.bold{font-weight:700} .center{text-align:center}
+.wrap{max-width:760px;margin:0 auto;padding:0 14px}
+
+/* ---------- buttons / chips ---------- */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;border:none;border-radius:13px;
+  padding:12px 18px;font-size:15px;font-weight:700;color:#fff;background:var(--card2);
+  transition:transform .08s,filter .15s;user-select:none;
+}
+.btn:active{transform:scale(.97)}
+.btn:disabled{opacity:.45;pointer-events:none}
+.btn-primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#1a1205}
+.btn-green{background:linear-gradient(135deg,#22c55e,#15803d)}
+.btn-red{background:linear-gradient(135deg,#f43f5e,#be123c)}
+.btn-ghost{background:var(--card2);color:var(--text);border:1.5px solid var(--border)}
+.btn-sm{padding:8px 13px;font-size:13.5px;border-radius:10px}
+.btn-block{width:100%}
+.chip{
+  display:inline-flex;align-items:center;gap:5px;padding:6px 12px;border-radius:999px;
+  background:var(--card2);border:1.5px solid var(--border);font-size:13px;font-weight:600;color:var(--muted);
+  cursor:pointer;user-select:none;white-space:nowrap;
+}
+.chip.on{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#1a1205;border-color:transparent}
+.seg{display:flex;background:var(--card);border:1.5px solid var(--border);border-radius:13px;padding:4px;gap:4px}
+.seg button{flex:1;border:none;background:transparent;color:var(--muted);font-weight:700;font-size:13.5px;padding:9px 4px;border-radius:9px}
+.seg button.on{background:var(--card2);color:var(--text);box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.seg button.on.buy{background:linear-gradient(135deg,#22c55e,#15803d);color:#fff}
+.seg button.on.sell{background:linear-gradient(135deg,#f43f5e,#be123c);color:#fff}
+.card{background:var(--card);border:1.5px solid var(--border);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow)}
+.badge{display:inline-flex;align-items:center;gap:4px;background:var(--card2);border:1px solid var(--border);
+  border-radius:999px;padding:2px 9px;font-size:11.5px;font-weight:700;color:var(--muted)}
+.badge.owner{background:linear-gradient(135deg,#f59e0b,#f97316);color:#1a1205;border:none}
+
+/* ---------- auth ---------- */
+#authScreen{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px 14px}
+.auth-box{width:100%;max-width:420px}
+.brand{font-size:42px;font-weight:900;letter-spacing:-.02em;text-align:center;line-height:1.05}
+.brand .grad{background:linear-gradient(90deg,var(--gold),var(--accent2),#ec4899);-webkit-background-clip:text;background-clip:text;color:transparent}
+.brand-sub{text-align:center;color:var(--muted);margin:8px 0 22px;font-size:14.5px}
+.auth-card{background:var(--card);border:1.5px solid var(--border);border-radius:20px;padding:22px;box-shadow:var(--shadow)}
+.err{background:rgba(244,63,94,.13);border:1.5px solid rgba(244,63,94,.5);color:#fda4af;
+  border-radius:12px;padding:10px 13px;font-size:13.5px;margin-top:14px}
+html[data-theme="light"] .err{color:#be123c}
+.ok-note{background:rgba(34,197,94,.13);border:1.5px solid rgba(34,197,94,.5);color:#86efac;
+  border-radius:12px;padding:10px 13px;font-size:13.5px;margin-top:14px}
+html[data-theme="light"] .ok-note{color:#15803d}
+
+/* ---------- app shell ---------- */
+#app{display:none}
+header.top{
+  position:sticky;top:0;z-index:40;backdrop-filter:blur(14px);
+  background:color-mix(in srgb,var(--bg) 82%,transparent);border-bottom:1.5px solid var(--border);
+}
+.top-in{max-width:760px;margin:0 auto;padding:10px 14px;display:flex;align-items:center;gap:10px}
+.logo{font-weight:900;font-size:19px;letter-spacing:-.01em;white-space:nowrap}
+.logo .grad{background:linear-gradient(90deg,var(--gold),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.top-stats{margin-left:auto;display:flex;gap:8px}
+.stat-pill{background:var(--card);border:1.5px solid var(--border);border-radius:12px;padding:5px 11px;text-align:right;min-width:86px}
+.stat-pill .k{font-size:10px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+.stat-pill .v{font-weight:800;font-size:14.5px;line-height:1.15}
+#announceBar{
+  display:none;background:linear-gradient(90deg,var(--accent),var(--accent2));color:#1a1205;
+  font-weight:700;font-size:13.5px;padding:8px 14px;text-align:center;
+}
+main{padding:14px 0 110px}
+.view{display:none;animation:fadeIn .22s ease}
+.view.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.view-title{font-size:24px;font-weight:900;letter-spacing:-.01em;margin:4px 0 12px}
+.section-title{font-size:16px;font-weight:800;margin:20px 0 10px;display:flex;align-items:center;gap:8px}
+nav.bottom{
+  position:fixed;left:0;right:0;bottom:0;z-index:50;
+  background:color-mix(in srgb,var(--bg2) 92%,transparent);backdrop-filter:blur(16px);
+  border-top:1.5px solid var(--border);padding-bottom:env(safe-area-inset-bottom);
+}
+.nav-in{max-width:760px;margin:0 auto;display:flex}
+.nav-btn{flex:1;background:none;border:none;color:var(--muted);padding:9px 2px 8px;font-size:11px;font-weight:700;
+  display:flex;flex-direction:column;align-items:center;gap:2px;position:relative}
+.nav-btn .ic{font-size:21px;line-height:1}
+.nav-btn.on{color:var(--accent)}
+.nav-btn .dot{position:absolute;top:6px;right:calc(50% - 17px);width:9px;height:9px;border-radius:50%;
+  background:var(--red);border:2px solid var(--bg2);display:none}
+.nav-btn .dot.show{display:block}
+
+/* ---------- news ticker ---------- */
+.ticker{overflow:hidden;background:var(--card);border:1.5px solid var(--border);border-radius:12px;margin-bottom:12px;position:relative}
+.ticker-track{display:inline-flex;gap:44px;padding:8px 0;white-space:nowrap;animation:tick 38s linear infinite;will-change:transform}
+.ticker:hover .ticker-track{animation-play-state:paused}
+@keyframes tick{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.ticker span{font-size:13px;font-weight:600}
+.news-item{padding:12px 14px;border-bottom:1px solid var(--border)}
+.news-item:last-child{border-bottom:none}
+
+/* ---------- market rows ---------- */
+.mkt-row{display:flex;align-items:center;gap:11px;padding:12px 13px;background:var(--card);
+  border:1.5px solid var(--border);border-radius:15px;margin-bottom:9px;cursor:pointer;transition:border-color .15s}
+.mkt-row:active{border-color:var(--accent)}
+.logo-badge{width:46px;height:46px;border-radius:13px;display:flex;align-items:center;justify-content:center;
+  font-size:24px;flex:none;color:#fff;font-weight:900}
+.mkt-main{flex:1;min-width:0}
+.mkt-name{font-weight:800;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mkt-sub{font-size:12px;color:var(--muted);font-weight:600}
+.mkt-right{text-align:right;flex:none}
+.mkt-price{font-weight:800;font-size:15.5px}
+.mkt-chg{font-size:12.5px;font-weight:700}
+.star-btn{background:none;border:none;font-size:19px;padding:4px;color:var(--muted);flex:none;line-height:1}
+.star-btn.on{color:var(--gold)}
+.spark{flex:none}
+.flash-up{animation:fUp .6s}@keyframes fUp{0%{color:var(--green)}100%{}}
+.flash-dn{animation:fDn .6s}@keyframes fDn{0%{color:var(--red)}100%{}}
+.scroll-x{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none}
+.scroll-x::-webkit-scrollbar{display:none}
+
+/* ---------- company page ---------- */
+.back-btn{background:none;border:none;color:var(--accent);font-weight:800;font-size:15px;padding:6px 0}
+.big-price{font-size:38px;font-weight:900;letter-spacing:-.02em;line-height:1.1}
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}
+.stat-cell{background:var(--card2);border:1px solid var(--border);border-radius:12px;padding:10px 12px}
+.stat-cell .k{font-size:10.5px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+.stat-cell .v{font-weight:800;font-size:15px;margin-top:1px}
+canvas.chart{width:100%;height:190px;display:block}
+.quick-row{display:flex;gap:7px;margin-top:9px}
+.quick-row .chip{flex:1;justify-content:center}
+.holder-row{display:flex;align-items:center;gap:10px;padding:9px 2px;border-bottom:1px solid var(--border)}
+.holder-row:last-child{border-bottom:none}
+.avatar{width:40px;height:40px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;
+  font-size:20px;background:var(--card2);border:2px solid var(--border);overflow:hidden;color:#fff;font-weight:800}
+.avatar img{width:100%;height:100%;object-fit:cover}
+.avatar.lg{width:84px;height:84px;font-size:42px;border-width:3px}
+.avatar.sm{width:30px;height:30px;font-size:15px}
+
+/* ---------- portfolio / ranks ---------- */
+.pf-head{display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px;margin-bottom:12px}
+.pf-head .stat-cell{text-align:center}
+.hold-row{display:flex;align-items:center;gap:11px;padding:12px 13px;background:var(--card);
+  border:1.5px solid var(--border);border-radius:15px;margin-bottom:9px;cursor:pointer}
+.rank-row{display:flex;align-items:center;gap:11px;padding:11px 13px;background:var(--card);
+  border:1.5px solid var(--border);border-radius:15px;margin-bottom:8px;cursor:pointer}
+.rank-row.me{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.rank-num{font-weight:900;font-size:17px;width:34px;text-align:center;flex:none}
+.feed-row{display:flex;gap:9px;padding:9px 4px;border-bottom:1px solid var(--border);font-size:13.5px;align-items:baseline}
+.feed-row:last-child{border-bottom:none}
+.tag{font-size:10.5px;font-weight:900;padding:2px 7px;border-radius:6px;letter-spacing:.04em;flex:none}
+.tag.buy{background:rgba(34,197,94,.18);color:var(--green)}
+.tag.sell{background:rgba(244,63,94,.18);color:var(--red)}
+.tag.short{background:rgba(168,85,247,.2);color:#c084fc}
+.tag.cover{background:rgba(59,130,246,.2);color:#60a5fa}
+
+/* ---------- profile ---------- */
+.banner{height:132px;border-radius:18px 18px 0 0;position:relative;overflow:hidden;background-size:cover;background-position:center}
+.banner img{width:100%;height:100%;object-fit:cover;display:block}
+.profile-card{padding:0;overflow:hidden}
+.profile-body{padding:0 16px 16px}
+.profile-ava{margin-top:-42px;position:relative;z-index:2}
+.ach-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:9px}
+.ach{background:var(--card2);border:1.5px solid var(--border);border-radius:13px;padding:11px 8px;text-align:center;opacity:.42;filter:grayscale(1)}
+.ach.got{opacity:1;filter:none;border-color:var(--gold)}
+.ach .e{font-size:27px}
+.ach .n{font-size:11.5px;font-weight:800;margin-top:3px;line-height:1.25}
+.ach .d{font-size:10.5px;color:var(--muted);line-height:1.3;margin-top:2px}
+.emoji-grid{display:flex;flex-wrap:wrap;gap:6px}
+.emoji-grid button{font-size:22px;background:var(--card2);border:2px solid var(--border);border-radius:11px;width:46px;height:46px}
+.emoji-grid button.on{border-color:var(--accent)}
+.banner-pick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.banner-pick button{height:52px;border-radius:11px;border:3px solid transparent;cursor:pointer;padding:0}
+.banner-pick button.on{border-color:var(--accent)}
+/* animated banner styles */
+.bs1{background:linear-gradient(120deg,#f59e0b,#ef4444,#ec4899,#8b5cf6,#f59e0b);background-size:300% 300%;animation:bsMove 7s ease infinite}
+.bs2{background:linear-gradient(120deg,#06b6d4,#3b82f6,#8b5cf6,#06b6d4);background-size:300% 300%;animation:bsMove 8s ease infinite}
+.bs3{background:linear-gradient(120deg,#22c55e,#84cc16,#eab308,#22c55e);background-size:300% 300%;animation:bsMove 7s ease infinite}
+.bs4{background:linear-gradient(120deg,#111827,#374151,#6d28d9,#111827);background-size:300% 300%;animation:bsMove 9s ease infinite}
+.bs5{background:linear-gradient(120deg,#f43f5e,#f97316,#facc15,#f43f5e);background-size:300% 300%;animation:bsMove 6s ease infinite}
+.bs6{background:repeating-linear-gradient(45deg,#0ea5e9 0 18px,#0369a1 18px 36px);animation:bsSlide 2.4s linear infinite}
+@keyframes bsMove{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+@keyframes bsSlide{from{background-position:0 0}to{background-position:51px 0}}
+.menu-row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--card);
+  border:1.5px solid var(--border);border-radius:14px;padding:14px 15px;font-size:15px;font-weight:700;color:var(--text);margin-bottom:9px}
+.menu-row .arr{margin-left:auto;color:var(--muted)}
+
+/* ---------- chat ---------- */
+#chatList{display:flex;flex-direction:column;gap:10px;padding-bottom:8px}
+.chat-msg{display:flex;gap:9px;align-items:flex-start}
+.chat-bubble{background:var(--card);border:1.5px solid var(--border);border-radius:4px 15px 15px 15px;padding:8px 12px;max-width:82%}
+.chat-msg.mine{flex-direction:row-reverse}
+.chat-msg.mine .chat-bubble{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#1a1205;border:none;border-radius:15px 4px 15px 15px}
+.chat-name{font-size:12px;font-weight:800;cursor:pointer}
+.chat-text{font-size:14.5px;word-break:break-word;white-space:pre-wrap}
+.chat-time{font-size:10.5px;opacity:.65;margin-top:2px}
+.chat-bar{display:flex;gap:8px;position:sticky;bottom:76px;background:var(--bg);padding:8px 0;z-index:5}
+
+/* ---------- modal / toast / misc ---------- */
+#modalBack{position:fixed;inset:0;background:rgba(4,8,18,.66);backdrop-filter:blur(4px);z-index:80;
+  display:none;align-items:flex-end;justify-content:center}
+#modalBack.show{display:flex}
+.modal{background:var(--card);border:1.5px solid var(--border);border-radius:22px 22px 0 0;width:100%;max-width:560px;
+  max-height:88vh;overflow-y:auto;padding:22px 18px calc(22px + env(safe-area-inset-bottom));animation:slideUp .25s ease}
+@media(min-width:640px){#modalBack{align-items:center}.modal{border-radius:22px}}
+@keyframes slideUp{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+#toasts{position:fixed;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:120;
+  display:flex;flex-direction:column;gap:8px;width:min(92vw,430px);pointer-events:none}
+.toast{background:var(--card2);border:1.5px solid var(--border);color:var(--text);border-radius:14px;
+  padding:12px 15px;font-weight:700;font-size:14px;box-shadow:var(--shadow);animation:toastIn .25s ease;text-align:center}
+.toast.good{border-color:var(--green)} .toast.bad{border-color:var(--red)} .toast.gold{border-color:var(--gold)}
+@keyframes toastIn{from{opacity:0;transform:translateY(-12px)}to{opacity:1;transform:none}}
+#loading{position:fixed;inset:0;background:var(--bg);z-index:200;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:16px}
+.spinner{width:46px;height:46px;border-radius:50%;border:5px solid var(--border);border-top-color:var(--accent);animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#banScreen{position:fixed;inset:0;background:var(--bg);z-index:190;display:none;align-items:center;justify-content:center;padding:24px;text-align:center}
+.log-ver{font-weight:900;font-size:17px;margin-top:18px}
+.log-ver:first-child{margin-top:0}
+.log-list{margin:8px 0 0;padding-left:20px;color:var(--muted);font-size:14px}
+.log-list li{margin-bottom:4px}
+.owner-user{display:flex;align-items:center;gap:10px;padding:10px;border:1.5px solid var(--border);
+  border-radius:13px;margin-bottom:8px;background:var(--card2);cursor:pointer}
+.owner-user.sel{border-color:var(--gold)}
+.row-flex{display:flex;gap:8px;align-items:center}
+.row-flex>*{flex:1}
+.mt8{margin-top:8px}.mt12{margin-top:12px}.mt16{margin-top:16px}.mb8{margin-bottom:8px}.mb12{margin-bottom:12px}
+.empty{text-align:center;color:var(--muted);padding:34px 16px;font-size:14.5px}
+.empty .e{font-size:42px;display:block;margin-bottom:8px}
+input[type="color"]{padding:4px;height:46px;cursor:pointer}
+input[type="file"]{padding:9px}
+.switch-row{display:flex;align-items:center;gap:12px;padding:13px 15px;background:var(--card);
+  border:1.5px solid var(--border);border-radius:14px;margin-bottom:9px;font-weight:700}
+.switch{margin-left:auto;width:52px;height:30px;border-radius:999px;background:var(--card2);
+  border:1.5px solid var(--border);position:relative;flex:none;transition:background .2s}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;
+  background:var(--muted);transition:all .2s}
+.switch.on{background:linear-gradient(135deg,var(--accent),var(--accent2))}
+.switch.on::after{left:25px;background:#fff}
+</style>
+</head>
+<body>
+
+<div id="loading">
+  <div style="font-size:52px">📈</div>
+  <div class="spinner"></div>
+  <div class="muted bold">Loading the market…</div>
+</div>
+
+<div id="banScreen">
+  <div>
+    <div style="font-size:64px">🚫</div>
+    <h2 style="font-size:26px;font-weight:900;margin:10px 0 6px">You're banned</h2>
+    <p class="muted">The Owner banned this account from Stock Kings.<br>You can't trade or chat.</p>
+    <button class="btn btn-ghost mt16" onclick="doLogout()">Log out</button>
+  </div>
+</div>
+
+<!-- ================= AUTH ================= -->
+<div id="authScreen" class="hidden">
+  <div class="auth-box">
+    <div class="brand">📈 <span class="grad">STOCK KINGS</span></div>
+    <div class="brand-sub">Invest in companies. Found your own. Get rich (play money).<br>Everyone starts with <b class="gold">$10,000</b>.</div>
+    <div class="auth-card">
+      <div class="seg" id="authTabs">
+        <button id="tabLogin" class="on" onclick="authTab('login')">Log In</button>
+        <button id="tabRegister" onclick="authTab('register')">Register</button>
+      </div>
+
+      <form id="loginForm" onsubmit="return doLogin(event)">
+        <label>Username</label>
+        <input id="liUser" autocomplete="username" placeholder="your username" required>
+        <label>Password</label>
+        <input id="liPass" type="password" autocomplete="current-password" placeholder="••••••••" required>
+        <button class="btn btn-primary btn-block mt16" id="liBtn" type="submit">🚀 Log In &amp; Trade</button>
+      </form>
+
+      <form id="registerForm" class="hidden" onsubmit="return doRegister(event)">
+        <label>Username (3–16 letters, numbers, _)</label>
+        <input id="rgUser" autocomplete="username" placeholder="pick a cool username" maxlength="16" required>
+        <label>Email</label>
+        <input id="rgEmail" type="email" autocomplete="email" placeholder="you@email.com" required>
+        <label>Password (6+ characters)</label>
+        <input id="rgPass" type="password" autocomplete="new-password" placeholder="••••••••" required>
+        <button class="btn btn-primary btn-block mt16" id="rgBtn" type="submit">👑 Create Account — Get $10,000</button>
+        <div class="tiny muted center mt8">First account ever registered claims the 👑 Owner title forever.</div>
+      </form>
+
+      <div id="authErr" class="err hidden"></div>
+      <div id="authOk" class="ok-note hidden"></div>
+    </div>
+    <div class="tiny muted center mt12">Play money only. No real stocks, no real cash — just bragging rights.</div>
+  </div>
+</div>
+
+<!-- ================= APP ================= -->
+<div id="app">
+  <header class="top">
+    <div class="top-in">
+      <div class="logo">📈 <span class="grad">STOCK KINGS</span></div>
+      <div class="top-stats">
+        <div class="stat-pill"><div class="k">💵 Cash</div><div class="v" id="hdrCash">$0</div></div>
+        <div class="stat-pill"><div class="k">🏦 Net Worth</div><div class="v gold" id="hdrWorth">$0</div></div>
+      </div>
+    </div>
+    <div id="announceBar"></div>
+  </header>
+
+  <main class="wrap">
+
+    <!-- ===== MARKET ===== -->
+    <section class="view" id="view-market">
+      <div class="ticker"><div class="ticker-track" id="tickerTrack"></div></div>
+      <div class="seg mb12" id="marketSeg">
+        <button data-seg="all" class="on" onclick="marketSeg('all')">🌐 Market</button>
+        <button data-seg="watch" onclick="marketSeg('watch')">⭐ Watchlist</button>
+        <button data-seg="trend" onclick="marketSeg('trend')">🔥 Trending</button>
+        <button data-seg="news" onclick="marketSeg('news')">📰 News</button>
+      </div>
+      <div id="marketMain">
+        <div class="scroll-x mb8" id="sectorChips"></div>
+        <input id="marketSearch" placeholder="🔍 Search companies…" oninput="renderMarketList()" class="mb12">
+        <div id="marketList"></div>
+        <div class="section-title">⚡ Live Trade Feed</div>
+        <div class="card" id="tradeFeed" style="padding:6px 14px"></div>
+      </div>
+      <div id="marketTrend" class="hidden"></div>
+      <div id="marketNews" class="hidden"></div>
+    </section>
+
+    <!-- ===== PORTFOLIO ===== -->
+    <section class="view" id="view-portfolio">
+      <div class="view-title">💼 Portfolio</div>
+      <div id="dailyBox"></div>
+      <div id="dividendBox"></div>
+      <div class="pf-head">
+        <div class="stat-cell"><div class="k">Net Worth</div><div class="v gold" id="pfWorth">$0</div></div>
+        <div class="stat-cell"><div class="k">Cash</div><div class="v" id="pfCash">$0</div></div>
+        <div class="stat-cell"><div class="k">Invested P/L</div><div class="v" id="pfPL">$0</div></div>
+      </div>
+      <div class="section-title">📦 Your Holdings</div>
+      <div id="holdingsList"></div>
+      <div class="section-title">🎯 Limit Orders</div>
+      <div id="limitList"></div>
+      <div class="section-title">🔔 Price Alerts</div>
+      <div id="alertList"></div>
+      <div class="section-title">🧾 Your Trade History</div>
+      <div class="card" id="myTrades" style="padding:6px 14px"></div>
+    </section>
+
+    <!-- ===== COMPANIES ===== -->
+    <section class="view" id="view-companies">
+      <div class="view-title">🏢 Companies</div>
+      <div id="myCompaniesBox"></div>
+      <div class="section-title">🚀 Found Your Own Company</div>
+      <div class="card">
+        <div class="small muted">List your company on the market for a <b class="gold">$1,000 fee</b>. You keep <b>40%</b> as founder, the other <b>60%</b> floats for everyone to trade. If your price moons, so does your net worth.</div>
+        <label>Company name</label>
+        <input id="fcName" maxlength="32" placeholder="e.g. Pig Rocket Industries">
+        <div class="row-flex">
+          <div><label>Ticker (2–5 letters)</label><input id="fcTicker" maxlength="5" placeholder="PIGR" style="text-transform:uppercase"></div>
+          <div><label>Logo emoji</label><input id="fcEmoji" maxlength="4" placeholder="🐷"></div>
+          <div><label>Brand color</label><input id="fcColor" type="color" value="#f59e0b"></div>
+        </div>
+        <label>Pitch (why should people invest?)</label>
+        <input id="fcPitch" maxlength="120" placeholder="We're putting pigs on the moon. Literally.">
+        <div class="row-flex">
+          <div><label>Starting price ($)</label><input id="fcPrice" type="number" min="0.1" max="1000" step="0.1" value="10"></div>
+          <div><label>Total shares</label><input id="fcShares" type="number" min="100" max="1000000" step="100" value="10000"></div>
+        </div>
+        <button class="btn btn-primary btn-block mt16" id="fcBtn" onclick="foundCompany()">🏁 Launch Company ($1,000)</button>
+      </div>
+      <div class="section-title">👥 Player Companies</div>
+      <div id="playerCompanies"></div>
+    </section>
+
+    <!-- ===== RANKS ===== -->
+    <section class="view" id="view-ranks">
+      <div class="view-title">🏆 Leaderboard</div>
+      <input id="playerSearch" placeholder="🔍 Search players…" oninput="renderRanks()" class="mb12">
+      <div id="rankList"></div>
+    </section>
+
+    <!-- ===== CHAT ===== -->
+    <section class="view" id="view-chat">
+      <div class="view-title">💬 Global Chat</div>
+      <div id="chatList"></div>
+      <div class="chat-bar">
+        <input id="chatInput" maxlength="240" placeholder="Talk your talk…" onkeydown="if(event.key==='Enter')sendChat()">
+        <button class="btn btn-primary" style="flex:none" onclick="sendChat()">Send</button>
+      </div>
+    </section>
+
+    <!-- ===== PROFILE (own) ===== -->
+    <section class="view" id="view-profile">
+      <div id="ownProfile"></div>
+      <div class="section-title">⚙️ Settings</div>
+      <div class="switch-row">🔊 Sound effects <div class="switch" id="soundSwitch" onclick="toggleSound()"></div></div>
+      <div class="switch-row">🌙 Dark theme <div class="switch" id="themeSwitch" onclick="toggleTheme()"></div></div>
+      <button class="menu-row" onclick="openEditProfile()">✏️ Edit Profile <span class="arr">›</span></button>
+      <button class="menu-row" onclick="showView('log')">📜 Update Log <span class="badge">v2.0</span><span class="arr">›</span></button>
+      <div id="ownerMenuBox"></div>
+      <button class="btn btn-ghost btn-block mt8" onclick="doLogout()">Log Out</button>
+    </section>
+
+    <!-- ===== COMPANY DETAIL ===== -->
+    <section class="view" id="view-company">
+      <button class="back-btn" onclick="goBack()">‹ Back</button>
+      <div id="companyDetail"></div>
+    </section>
+
+    <!-- ===== PLAYER PROFILE ===== -->
+    <section class="view" id="view-player">
+      <button class="back-btn" onclick="goBack()">‹ Back</button>
+      <div id="playerDetail"></div>
+    </section>
+
+    <!-- ===== UPDATE LOG ===== -->
+    <section class="view" id="view-log">
+      <button class="back-btn" onclick="showView('profile')">‹ Back</button>
+      <div class="view-title">📜 Update Log</div>
+      <div class="card" id="updateLog"></div>
+    </section>
+
+    <!-- ===== OWNER PANEL ===== -->
+    <section class="view" id="view-owner">
+      <button class="back-btn" onclick="showView('profile')">‹ Back</button>
+      <div class="view-title">👑 Owner Panel</div>
+      <div id="ownerPanel"></div>
+    </section>
+
+  </main>
+
+  <nav class="bottom">
+    <div class="nav-in">
+      <button class="nav-btn on" data-nav="market" onclick="showView('market')"><span class="ic">📈</span>Market</button>
+      <button class="nav-btn" data-nav="portfolio" onclick="showView('portfolio')"><span class="ic">💼</span>Portfolio<span class="dot" id="pfDot"></span></button>
+      <button class="nav-btn" data-nav="companies" onclick="showView('companies')"><span class="ic">🏢</span>Companies</button>
+      <button class="nav-btn" data-nav="ranks" onclick="showView('ranks')"><span class="ic">🏆</span>Ranks</button>
+      <button class="nav-btn" data-nav="chat" onclick="showView('chat')"><span class="ic">💬</span>Chat<span class="dot" id="chatDot"></span></button>
+      <button class="nav-btn" data-nav="profile" onclick="showView('profile')"><span class="ic">👤</span>Profile</button>
+    </div>
+  </nav>
+</div>
+
+<div id="modalBack" onclick="if(event.target===this)closeModal()"><div class="modal" id="modalBox"></div></div>
+<div id="toasts"></div>
+<script>
+"use strict";
+/* ============================================================
+   STOCK KINGS — multiplayer stock game (play money only)
+   Firebase config is wired in at deploy time. Replace the
+   placeholder below with the real project config.
+   ============================================================ */
+const firebaseConfig = {
+  apiKey: "AIzaSyDs9JukL48zj_pupdlWGKIiTh0zPtL-sjk",
+  authDomain: "stock-game-f0b8a.firebaseapp.com",
+  projectId: "stock-game-f0b8a",
+  storageBucket: "stock-game-f0b8a.firebasestorage.app",
+  messagingSenderId: "991883051367",
+  appId: "1:991883051367:web:b78876ac3d29a2676a6fc2"
+};
+
+/* ---------------- utils ---------------- */
+const $ = id => document.getElementById(id);
+const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
+const now = ()=>Date.now();
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function fmt$(v){
+  const neg=v<0; v=Math.abs(v);
+  let s;
+  if(v>=1e9)s=(v/1e9).toFixed(2)+"B";
+  else if(v>=1e6)s=(v/1e6).toFixed(2)+"M";
+  else if(v>=1e4)s=(v/1e3).toFixed(1)+"K";
+  else s=v.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+  return (neg?"-$":"$")+s;
+}
+function fmtFull(v){const neg=v<0;return (neg?"-$":"$")+Math.abs(v).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});}
+function fmtNum(v){
+  v=Math.abs(v);
+  if(v>=1e9)return (v/1e9).toFixed(2)+"B";
+  if(v>=1e6)return (v/1e6).toFixed(2)+"M";
+  if(v>=1e3)return (v/1e3).toFixed(1)+"K";
+  return Math.round(v).toLocaleString("en-US");
+}
+function fmtPct(v){return (v>=0?"+":"")+v.toFixed(2)+"%";}
+function timeAgo(ts){
+  const s=Math.max(0,(now()-ts)/1000);
+  if(s<60)return "just now";
+  if(s<3600)return Math.floor(s/60)+"m ago";
+  if(s<86400)return Math.floor(s/3600)+"h ago";
+  return Math.floor(s/86400)+"d ago";
+}
+function toast(msg,kind){
+  const t=document.createElement("div");
+  t.className="toast"+(kind?" "+kind:"");
+  t.textContent=msg;
+  $("toasts").appendChild(t);
+  setTimeout(()=>{t.style.opacity="0";t.style.transition="opacity .3s";setTimeout(()=>t.remove(),320);},3400);
+}
+function openModal(html){$("modalBox").innerHTML=html;$("modalBack").classList.add("show");}
+function closeModal(){$("modalBack").classList.remove("show");}
+
+/* seeded deterministic hashing (same for every player) */
+function hashStr(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
+function hash2(a,b){
+  let h=(a>>>0)^Math.imul(b|0,2654435761);
+  h=Math.imul(h^(h>>>15),2246822519); h^=h>>>13;
+  h=Math.imul(h,3266489917); h^=h>>>16;
+  return (h>>>0)/4294967295;
+}
+function noise1(seed,x){
+  const i=Math.floor(x), f=x-i, s=f*f*(3-2*f);
+  const a=hash2(seed,i)*2-1, b=hash2(seed,i+1)*2-1;
+  return a+(b-a)*s;
+}
+
+/* ---------------- built-in companies ---------------- */
+const BUILTINS=[
+  {ticker:"PIGB",name:"PiggyBank Financial",emoji:"🐷",color:"#ec4899",sector:"Finance",base:84,vol:.34,shares:40000000,pitch:"The bank that oinks. Savings, loans, and golden troughs."},
+  {ticker:"NOOD",name:"NoodleCorp",emoji:"🍜",color:"#f97316",sector:"Food",base:32,vol:.42,shares:25000000,pitch:"Instant noodles in 190 countries. Slurp economics."},
+  {ticker:"ROKT",name:"RocketPig Space",emoji:"🚀",color:"#8b5cf6",sector:"Space",base:210,vol:.72,shares:12000000,pitch:"Putting pigs (and satellites) into orbit since forever."},
+  {ticker:"ANIM",name:"Sakura Anime Studio",emoji:"🌸",color:"#f43f5e",sector:"Entertainment",base:56,vol:.55,shares:18000000,pitch:"The studio behind everyone's favorite 2am binge."},
+  {ticker:"KICK",name:"Kickz Sneakers",emoji:"👟",color:"#06b6d4",sector:"Fashion",base:118,vol:.4,shares:30000000,pitch:"Limited drops, unlimited hype. Resellers fear us."},
+  {ticker:"CHIP",name:"BrainChip AI",emoji:"🧠",color:"#3b82f6",sector:"Tech",base:340,vol:.66,shares:9000000,pitch:"AI chips so smart they trade themselves. Almost."},
+  {ticker:"VOLT",name:"Volt Energy Drink",emoji:"⚡",color:"#eab308",sector:"Food",base:24,vol:.5,shares:22000000,pitch:"300mg of pure zoom per can. Sleep is optional."},
+  {ticker:"PLAY",name:"PixelPlay Games",emoji:"🎮",color:"#22c55e",sector:"Entertainment",base:67,vol:.58,shares:20000000,pitch:"Makers of the hit game everyone is grinding right now."},
+  {ticker:"MOON",name:"MoonCoin Labs",emoji:"🌕",color:"#f59e0b",sector:"Crypto",base:8.5,vol:.95,shares:90000000,pitch:"To the moon or to zero. No in-between. 🚀"},
+  {ticker:"PIZA",name:"RoboPizza Co",emoji:"🍕",color:"#ef4444",sector:"Food",base:41,vol:.46,shares:16000000,pitch:"Robot chefs. 30-second pizzas. Zero small talk."}
+];
+const BUILTIN_MAP={}; BUILTINS.forEach(c=>BUILTIN_MAP[c.ticker]=c);
+const SECTORS=["All","Finance","Food","Space","Entertainment","Fashion","Tech","Crypto","Player"];
+
+/* ---------------- state ---------------- */
+let auth=null, db=null;
+let me=null;                 // firebase auth user
+let myDoc=null;              // users/{uid} data
+let myHoldings={};           // ticker -> holding
+let companyDocs={};          // ticker -> companies doc (player co's + pressure docs)
+let ownerInfo=null;          // meta/owner
+let allUsers=[];             // leaderboard cache
+let allHoldings=[];          // for leaderboard / top shareholders
+let tradeFeed=[];
+let chatMsgs=[];
+let unsubs=[];
+let currentView="market", prevView="market";
+let currentTicker=null, currentProfileUid=null;
+let marketSegMode="all", sectorFilter="All";
+let chartTF="1D";
+let tradeSide="buy", tradeMode="shares";
+let lastPrices={};
+let ownerSelUid=null;
+let chatSeenCount=0, firstChatLoad=true;
+let limitBusy=false, achBusy=false;
+let soundOn=localStorage.getItem("sk_sound")!=="0";
+const START_CASH=10000, LIST_FEE=1000;
+
+function isOwner(){return !!(me&&ownerInfo&&ownerInfo.uid===me.uid);}
+function myName(){return myDoc?(myDoc.profile&&myDoc.profile.displayName||myDoc.username):"";}
+
+/* ---------------- company definitions & price sim ---------------- */
+function companyDef(ticker){
+  if(BUILTIN_MAP[ticker]){
+    const b=BUILTIN_MAP[ticker];
+    return {ticker,name:b.name,emoji:b.emoji,color:b.color,sector:b.sector,base:b.base,vol:b.vol,
+            totalShares:b.shares,floatShares:b.shares,pitch:b.pitch,builtin:true,seed:hashStr(ticker)};
+  }
+  const d=companyDocs[ticker];
+  if(!d||d.builtin)return null;
+  const growth=(d.upgrades&&d.upgrades.growth)||0;
+  return {ticker,name:d.name,emoji:d.emoji||"🏢",color:d.color||"#f59e0b",sector:"Player",
+          base:(d.basePrice||10)*(1+0.05*growth),vol:.6,totalShares:d.totalShares||0,
+          floatShares:d.floatShares||0,pitch:d.pitch||"",builtin:false,
+          founderUid:d.founderUid,founderName:d.founderName,seed:hashStr(ticker)};
+}
+function allTickers(){
+  const list=BUILTINS.map(c=>c.ticker);
+  Object.keys(companyDocs).forEach(t=>{if(!companyDocs[t].builtin&&!BUILTIN_MAP[t])list.push(t);});
+  return list;
+}
+/* deterministic base price (before trading pressure) */
+function simPrice(def,t){
+  const s=def.seed;
+  let v=0.50*noise1(s,      t/(6*3600e3))
+      + 0.26*noise1(s+101,  t/(45*60e3))
+      + 0.12*noise1(s+202,  t/(6*60e3))
+      + 0.045*noise1(s+303, t/(45e3));
+  let mult=Math.exp(v*def.vol*1.15);
+  mult*=1+0.15*Math.sin(t/(3*24*3600e3)+(s%628)/100);
+  mult=clamp(mult,0.04,25);
+  return Math.max(0.01,def.base*mult*newsMult(def,t));
+}
+function pressureEff(ticker,t){
+  const d=companyDocs[ticker];
+  if(!d||!d.pressure)return 0;
+  const age=Math.max(0,t-(d.pressureTs||t));
+  return d.pressure*Math.pow(0.5,age/(8*60e3)); // 8-minute half-life
+}
+function getPrice(ticker,t){
+  t=t||now();
+  const def=companyDef(ticker);
+  if(!def)return 0;
+  return Math.max(0.01,simPrice(def,t)*(1+clamp(pressureEff(ticker,t),-0.6,1.5)));
+}
+function priceChange(ticker,msAgo){
+  const t=now(), p=getPrice(ticker,t), old=getPrice(ticker,t-msAgo);
+  return old>0?((p-old)/old)*100:0;
+}
+function marketCap(ticker){
+  const def=companyDef(ticker);
+  return def?getPrice(ticker)*def.totalShares:0;
+}
+
+/* ---------------- market news (deterministic) ---------------- */
+const NEWS_UP=[
+  "{name} just dropped a product everyone wants — analysts are screaming BUY 📈",
+  "{name} crushes earnings! Profits way higher than expected 🔥",
+  "A famous streamer won't stop talking about {name}. Hype is real.",
+  "{name} signs a massive deal. The stock is ripping 🚀",
+  "Insiders at {name} are buying their own stock. Bullish sign 👀"
+];
+const NEWS_DN=[
+  "{name} misses earnings badly. Investors are not happy 📉",
+  "Drama at {name}: CEO caught napping during the big meeting 😴",
+  "{name} recalls a product. Ouch. Stock is sliding.",
+  "A rival just undercut {name} hard. Price war incoming ⚔️",
+  "{name}'s big launch flopped. Reviews are brutal 💀"
+];
+const NEWS_SECTOR_UP=[
+  "{name} stocks are booming today — the whole sector is green 🟢",
+  "Big money is flowing into {name}. Sector-wide rally!"
+];
+const NEWS_SECTOR_DN=[
+  "{name} sector takes a hit today. Everything's red 🔴",
+  "Investors are dumping {name} stocks. Rough day for the sector."
+];
+const NEWS_MKT_UP=["The whole market is pumping today! Green everywhere 🟢📈","Investors are feeling brave — market-wide rally!"];
+const NEWS_MKT_DN=["Market-wide dip! Everything is on sale today 🔴","Fear hits the market — prices sliding across the board."];
+
+function newsEvent(hourBucket){
+  const seed=hashStr("news"+hourBucket);
+  const r=i=>hash2(seed,i);
+  if(r(0)>0.68)return null;                       // ~68% of hours have an event
+  const kindRoll=r(1);
+  const up=r(2)<0.55;
+  const mag=0.06+r(3)*0.24;                      // 6%–30%
+  const startMin=Math.floor(r(4)*30);
+  const durMin=20+Math.floor(r(5)*26);           // 20–45 min
+  const start=hourBucket*3600e3+startMin*60e3;
+  const end=start+durMin*60e3;
+  let kind,target,label,headline;
+  if(kindRoll<0.5){
+    kind="company";
+    const c=BUILTINS[Math.floor(r(6)*BUILTINS.length)];
+    target=c.ticker; label=c.name;
+    const tpl=(up?NEWS_UP:NEWS_DN)[Math.floor(r(7)*(up?NEWS_UP:NEWS_DN).length)];
+    headline=tpl.replace("{name}",c.name);
+  }else if(kindRoll<0.82){
+    kind="sector";
+    const secs=["Finance","Food","Space","Entertainment","Fashion","Tech","Crypto"];
+    target=secs[Math.floor(r(6)*secs.length)]; label=target;
+    const tpl=(up?NEWS_SECTOR_UP:NEWS_SECTOR_DN)[Math.floor(r(7)*2)];
+    headline=tpl.replace("{name}",target);
+  }else{
+    kind="market"; target="ALL"; label="Whole Market";
+    headline=(up?NEWS_MKT_UP:NEWS_MKT_DN)[Math.floor(r(7)*2)];
+  }
+  return {kind,target,label,up,mag:kind==="market"?mag*0.5:mag,start,end,headline,hourBucket};
+}
+function newsMult(def,t){
+  let m=1;
+  const hb=Math.floor(t/3600e3);
+  for(let h=hb-1;h<=hb;h++){
+    const ev=newsEvent(h);
+    if(!ev||t<ev.start||t>ev.end)continue;
+    const applies=ev.kind==="market"||(ev.kind==="company"&&ev.target===def.ticker)||(ev.kind==="sector"&&ev.target===def.sector);
+    if(!applies)continue;
+    const rampIn=clamp((t-ev.start)/(5*60e3),0,1);
+    const rampOut=clamp((ev.end-t)/(5*60e3),0,1);
+    const env=Math.min(rampIn,rampOut);
+    const smooth=env*env*(3-2*env);
+    m*=1+(ev.up?1:-1)*ev.mag*smooth;
+  }
+  return Math.max(0.2,m);
+}
+function recentNews(hours){
+  const out=[], hb=Math.floor(now()/3600e3);
+  for(let h=hb;h>hb-hours;h--){
+    const ev=newsEvent(h);
+    if(ev)out.push(ev);
+  }
+  return out.sort((a,b)=>b.start-a.start);
+}
+
+/* ---------------- net worth ---------------- */
+function holdingsValue(holdingsMap){
+  let v=0;
+  Object.keys(holdingsMap).forEach(t=>{
+    const h=holdingsMap[t], p=getPrice(t);
+    v+=(h.shares||0)*p-(h.shortShares||0)*p;
+  });
+  return v;
+}
+function myNetWorth(){
+  if(!myDoc)return 0;
+  return (myDoc.cash||0)+holdingsValue(myHoldings);
+}
+function userNetWorth(u,holdingsArr){
+  let v=u.cash||0;
+  holdingsArr.forEach(h=>{
+    if(h.uid!==u.uid)return;
+    const p=getPrice(h.ticker);
+    v+=(h.shares||0)*p-(h.shortShares||0)*p;
+  });
+  return v;
+}
+
+/* ---------------- sound ---------------- */
+let audioCtx=null;
+function blip(freq,dur,type,vol){
+  if(!soundOn)return;
+  try{
+    audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
+    const o=audioCtx.createOscillator(), g=audioCtx.createGain();
+    o.type=type||"sine"; o.frequency.value=freq;
+    g.gain.setValueAtTime(vol||0.08,audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001,audioCtx.currentTime+(dur||0.15));
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(); o.stop(audioCtx.currentTime+(dur||0.15));
+  }catch(e){}
+}
+const sfx={
+  buy(){blip(660,.12,"sine");setTimeout(()=>blip(880,.16,"sine"),90);},
+  sell(){blip(880,.12,"sine");setTimeout(()=>blip(587,.16,"sine"),90);},
+  win(){[523,659,784,1046].forEach((f,i)=>setTimeout(()=>blip(f,.18,"triangle",.1),i*95));},
+  bad(){blip(196,.25,"sawtooth",.05);},
+  alert(){blip(1046,.14,"square",.05);setTimeout(()=>blip(1046,.14,"square",.05),180);}
+};
+
+/* ---------------- firebase init ---------------- */
+function initFirebase(){
+  if(!firebaseConfig||Object.keys(firebaseConfig).length===0){
+    $("loading").style.display="none";
+    $("authScreen").classList.remove("hidden");
+    authError("⚙️ This copy of the game isn't wired to its database yet (missing Firebase config).");
+    return false;
+  }
+  firebase.initializeApp(firebaseConfig);
+  auth=firebase.auth();
+  db=firebase.firestore();
+  auth.onAuthStateChanged(onAuth);
+  return true;
+}
+function authError(msg){
+  const e=$("authErr"); e.textContent=msg; e.classList.remove("hidden");
+  $("authOk").classList.add("hidden");
+}
+function authTab(which){
+  $("tabLogin").classList.toggle("on",which==="login");
+  $("tabRegister").classList.toggle("on",which==="register");
+  $("loginForm").classList.toggle("hidden",which!=="login");
+  $("registerForm").classList.toggle("hidden",which!=="register");
+  $("authErr").classList.add("hidden");
+}
+function friendlyAuthErr(e){
+  const c=(e&&e.code)||"";
+  if(c.includes("email-already-in-use"))return "That email already has an account. Try logging in.";
+  if(c.includes("invalid-email"))return "That email doesn't look right.";
+  if(c.includes("weak-password"))return "Password needs at least 6 characters.";
+  if(c.includes("wrong-password")||c.includes("invalid-credential")||c.includes("user-not-found"))return "Wrong username or password.";
+  if(c.includes("too-many-requests"))return "Too many tries. Wait a minute and try again.";
+  if(c.includes("network"))return "Network problem — check your connection.";
+  return (e&&e.message)||"Something went wrong. Try again.";
+}
+
+async function doRegister(ev){
+  ev.preventDefault();
+  const username=$("rgUser").value.trim();
+  const email=$("rgEmail").value.trim();
+  const pass=$("rgPass").value;
+  if(!/^[A-Za-z0-9_]{3,16}$/.test(username)){
+    authError("Username must be 3–16 characters: letters, numbers, or _ only.");return false;
+  }
+  const btn=$("rgBtn"); btn.disabled=true; btn.textContent="Creating account…";
+  try{
+    const lower=username.toLowerCase();
+    const taken=await db.collection("usernames").doc(lower).get();
+    if(taken.exists){authError("That username is taken. Pick another one.");btn.disabled=false;btn.textContent="👑 Create Account — Get $10,000";return false;}
+    const cred=await auth.createUserWithEmailAndPassword(email,pass);
+    const uid=cred.user.uid, t=now();
+    const userDoc={
+      username,usernameLower:lower,email,cash:START_CASH,createdAt:t,
+      lastDaily:"",dailyStreak:0,banned:false,isAdmin:false,
+      profile:{displayName:username,bio:"",avatarEmoji:"😎",avatarImg:"",bannerImg:"",bannerStyle:"bs1",accent:"#f59e0b"},
+      achievements:[],watchlist:[],alerts:[],limitOrders:[],
+      netWorthHistory:[{t,v:START_CASH}],title:"",
+      tradesCount:0,lastDividendClaim:Math.floor(t/(6*3600e3))
+    };
+    const batch=db.batch();
+    batch.set(db.collection("users").doc(uid),userDoc);
+    batch.set(db.collection("usernames").doc(lower),{uid,email});
+    await batch.commit();
+    await tryClaimOwner(uid,username);
+    sfx.win();
+    toast("🎉 Welcome to Stock Kings, "+username+"! $10,000 in your account.","good");
+  }catch(e){
+    authError(friendlyAuthErr(e));
+    btn.disabled=false;btn.textContent="👑 Create Account — Get $10,000";
+  }
+  return false;
+}
+/* first account ever claims Owner forever */
+async function tryClaimOwner(uid,username){
+  try{
+    const ref=db.collection("meta").doc("owner");
+    await db.runTransaction(async tx=>{
+      const snap=await tx.get(ref);
+      if(!snap.exists){
+        tx.set(ref,{uid,username,claimedAt:now(),announcement:"",announcementTs:0});
+        tx.update(db.collection("users").doc(uid),{title:"👑 Owner",isAdmin:true});
+      }
+    });
+  }catch(e){/* someone else is owner, or race lost — fine */}
+}
+async function doLogin(ev){
+  ev.preventDefault();
+  const username=$("liUser").value.trim().toLowerCase();
+  const pass=$("liPass").value;
+  const btn=$("liBtn"); btn.disabled=true; btn.textContent="Logging in…";
+  try{
+    const snap=await db.collection("usernames").doc(username).get();
+    if(!snap.exists){authError("No account with that username. Register first!");btn.disabled=false;btn.textContent="🚀 Log In & Trade";return false;}
+    await auth.signInWithEmailAndPassword(snap.data().email,pass);
+  }catch(e){
+    authError(friendlyAuthErr(e));
+    btn.disabled=false;btn.textContent="🚀 Log In & Trade";
+  }
+  return false;
+}
+function doLogout(){
+  unsubs.forEach(u=>{try{u();}catch(e){}});
+  unsubs=[];
+  if(auth)auth.signOut();
+}
+
+function onAuth(user){
+  me=user;
+  $("loading").style.display="none";
+  if(!user){
+    $("app").style.display="none";
+    $("banScreen").style.display="none";
+    $("authScreen").classList.remove("hidden");
+    return;
+  }
+  $("authScreen").classList.add("hidden");
+  startListeners();
+}
+
+function startListeners(){
+  unsubs.forEach(u=>{try{u();}catch(e){}});
+  unsubs=[];
+  const uid=me.uid;
+  unsubs.push(db.collection("users").doc(uid).onSnapshot(snap=>{
+    if(!snap.exists)return;
+    myDoc=Object.assign({uid},snap.data());
+    if(myDoc.banned&&!isOwner()){
+      $("banScreen").style.display="flex";$("app").style.display="none";return;
+    }
+    $("banScreen").style.display="none";
+    $("app").style.display="block";
+    renderHeader(); renderPortfolio(); renderOwnProfile(); renderDailyDividend();
+    updateOwnerMenu();
+  },err=>console.warn("user listener",err)));
+
+  unsubs.push(db.collection("holdings").where("uid","==",uid).onSnapshot(snap=>{
+    myHoldings={};
+    snap.forEach(d=>{const h=d.data();myHoldings[h.ticker]=h;});
+    renderHeader(); renderPortfolio();
+    if(currentView==="company"&&currentTicker)renderPositionBox();
+  },err=>console.warn("holdings listener",err)));
+
+  unsubs.push(db.collection("companies").onSnapshot(snap=>{
+    companyDocs={};
+    snap.forEach(d=>{companyDocs[d.id]=d.data();});
+    renderMarketList(); renderPlayerCompanies(); renderMyCompanies();
+    if(currentView==="company"&&currentTicker)renderCompanyHead();
+  },err=>console.warn("companies listener",err)));
+
+  unsubs.push(db.collection("meta").doc("owner").onSnapshot(snap=>{
+    ownerInfo=snap.exists?snap.data():null;
+    const bar=$("announceBar");
+    if(ownerInfo&&ownerInfo.announcement){
+      bar.textContent="📣 "+ownerInfo.announcement;
+      bar.style.display="block";
+    }else bar.style.display="none";
+    updateOwnerMenu(); renderChat(); renderRanks();
+    if(currentView==="profile")renderOwnProfile();
+  },err=>console.warn("owner listener",err)));
+
+  unsubs.push(db.collection("trades").orderBy("ts","desc").limit(30).onSnapshot(snap=>{
+    tradeFeed=[]; snap.forEach(d=>tradeFeed.push(d.data()));
+    renderFeed();
+  },err=>console.warn("trades listener",err)));
+
+  unsubs.push(db.collection("trades").where("uid","==",uid).onSnapshot(snap=>{
+    const mine=[]; snap.forEach(d=>mine.push(d.data()));
+    mine.sort((a,b)=>b.ts-a.ts);
+    renderMyTrades(mine.slice(0,30));
+  },err=>console.warn("my trades listener",err)));
+
+  unsubs.push(db.collection("chat").orderBy("ts","desc").limit(50).onSnapshot(snap=>{
+    chatMsgs=[]; snap.forEach(d=>chatMsgs.push(Object.assign({id:d.id},d.data())));
+    chatMsgs.reverse();
+    if(currentView!=="chat"&&!firstChatLoad&&chatMsgs.length>chatSeenCount)$("chatDot").classList.add("show");
+    firstChatLoad=false;
+    renderChat();
+  },err=>console.warn("chat listener",err)));
+
+  refreshLeaderboardData();
+  buildStaticUI();
+  showView("market");
+  maybeDailyPrompt();
+}
+
+/* ---------------- navigation ---------------- */
+function showView(name){
+  if(name!==currentView&&["market","portfolio","companies","ranks","chat","profile"].includes(currentView))
+    prevView=currentView;
+  currentView=name;
+  document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));
+  const el=$("view-"+name); if(el)el.classList.add("active");
+  document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("on",b.dataset.nav===name));
+  window.scrollTo({top:0});
+  if(name==="chat"){$("chatDot").classList.remove("show");chatSeenCount=chatMsgs.length;renderChat(true);}
+  if(name==="ranks")refreshLeaderboardData().then(renderRanks);
+  if(name==="portfolio"){renderPortfolio();renderDailyDividend();}
+  if(name==="profile")renderOwnProfile();
+  if(name==="market"){renderTicker();renderMarketList();}
+  if(name==="companies"){renderPlayerCompanies();renderMyCompanies();}
+}
+function goBack(){showView(prevView||"market");}
+
+function buildStaticUI(){
+  renderSectorChips();
+  renderTicker();
+  renderUpdateLog();
+  syncSwitches();
+}
+function renderSectorChips(){
+  $("sectorChips").innerHTML=SECTORS.map(s=>
+    '<button class="chip'+(sectorFilter===s?" on":"")+'" onclick="setSector(\''+s+'\')">'+s+'</button>').join("");
+}
+function setSector(s){sectorFilter=s;renderSectorChips();renderMarketList();}
+function marketSeg(mode){
+  marketSegMode=mode;
+  document.querySelectorAll("#marketSeg button").forEach(b=>b.classList.toggle("on",b.dataset.seg===mode));
+  $("marketMain").classList.toggle("hidden",mode==="trend"||mode==="news");
+  $("marketTrend").classList.toggle("hidden",mode!=="trend");
+  $("marketNews").classList.toggle("hidden",mode!=="news");
+  if(mode==="trend")renderTrending();
+  if(mode==="news")renderNews();
+  if(mode==="all"||mode==="watch")renderMarketList();
+}
+
+/* ---------------- header + tick ---------------- */
+function renderHeader(){
+  if(!myDoc)return;
+  $("hdrCash").textContent=fmt$(myDoc.cash||0);
+  $("hdrWorth").textContent=fmt$(myNetWorth());
+}
+let tickCount=0;
+setInterval(()=>{
+  if(!me||!myDoc||$("app").style.display==="none")return;
+  tickCount++;
+  renderHeader();
+  tickPrices();
+  if(currentView==="company"&&currentTicker)tickCompanyPage();
+  if(currentView==="portfolio"&&tickCount%2===0)renderPortfolio(false);
+  checkAlerts();
+  checkLimitOrders();
+  if(tickCount%15===0)checkAchievements();
+  if(tickCount%30===0)renderTicker();
+},2000);
+
+function tickPrices(){
+  document.querySelectorAll("[data-price-for]").forEach(el=>{
+    const t=el.getAttribute("data-price-for");
+    const p=getPrice(t);
+    const prev=lastPrices[t];
+    el.textContent=fmtFull(p);
+    if(prev!==undefined&&Math.abs(p-prev)>0.0001){
+      el.classList.remove("flash-up","flash-dn");
+      void el.offsetWidth;
+      el.classList.add(p>prev?"flash-up":"flash-dn");
+    }
+    lastPrices[t]=p;
+  });
+  document.querySelectorAll("[data-chg-for]").forEach(el=>{
+    const t=el.getAttribute("data-chg-for");
+    const c=priceChange(t,3600e3);
+    el.textContent=fmtPct(c)+" 1h";
+    el.className="mkt-chg "+(c>=0?"up":"down");
+  });
+  document.querySelectorAll("[data-spark-for]").forEach(el=>{
+    el.innerHTML=sparkPoints(el.getAttribute("data-spark-for"));
+  });
+}
+function sparkPoints(ticker){
+  const t=now(), pts=[];
+  let min=1e18,max=-1e18; const vals=[];
+  for(let i=23;i>=0;i--){
+    const v=getPrice(ticker,t-i*5*60e3);
+    vals.push(v); if(v<min)min=v; if(v>max)max=v;
+  }
+  const range=(max-min)||1;
+  vals.forEach((v,i)=>{
+    pts.push((i*(64/23)).toFixed(1)+","+(26-((v-min)/range)*22).toFixed(1));
+  });
+  const up=vals[vals.length-1]>=vals[0];
+  return '<polyline points="'+pts.join(" ")+'" fill="none" stroke="'+(up?"#22c55e":"#f43f5e")+'" stroke-width="2" stroke-linejoin="round"/>';
+}
+function sparkSVG(ticker){
+  return '<svg class="spark" width="64" height="28" viewBox="0 0 64 28" data-spark-for="'+ticker+'">'+sparkPoints(ticker)+'</svg>';
+}
+
+/* ---------------- market list ---------------- */
+function companyRowHTML(ticker){
+  const def=companyDef(ticker); if(!def)return "";
+  const p=getPrice(ticker), c=priceChange(ticker,3600e3);
+  const watched=myDoc&&(myDoc.watchlist||[]).includes(ticker);
+  const owned=myHoldings[ticker]&&((myHoldings[ticker].shares||0)>0||(myHoldings[ticker].shortShares||0)>0);
+  return '<div class="mkt-row" onclick="openCompany(\''+ticker+'\')">'
+    +'<div class="logo-badge" style="background:linear-gradient(135deg,'+esc(def.color)+',#11182788)">'+esc(def.emoji)+'</div>'
+    +'<div class="mkt-main"><div class="mkt-name">'+esc(def.name)+(owned?' <span class="badge">OWNED</span>':'')+'</div>'
+    +'<div class="mkt-sub">'+ticker+' · '+esc(def.sector)+(def.builtin?"":" · by "+esc(def.founderName||"player"))+'</div></div>'
+    +sparkSVG(ticker)
+    +'<div class="mkt-right"><div class="mkt-price" data-price-for="'+ticker+'">'+fmtFull(p)+'</div>'
+    +'<div class="mkt-chg '+(c>=0?"up":"down")+'" data-chg-for="'+ticker+'">'+fmtPct(c)+' 1h</div></div>'
+    +'<button class="star-btn'+(watched?" on":"")+'" onclick="event.stopPropagation();toggleWatch(\''+ticker+'\')">'+(watched?"★":"☆")+'</button>'
+    +'</div>';
+}
+function renderMarketList(){
+  const box=$("marketList"); if(!box)return;
+  const q=($("marketSearch").value||"").toLowerCase();
+  let tickers=allTickers();
+  if(marketSegMode==="watch"){
+    const wl=(myDoc&&myDoc.watchlist)||[];
+    tickers=tickers.filter(t=>wl.includes(t));
+    if(!tickers.length){box.innerHTML='<div class="empty"><span class="e">⭐</span>Your watchlist is empty.<br>Tap the ☆ on any company to watch it.</div>';return;}
+  }
+  if(sectorFilter!=="All")tickers=tickers.filter(t=>{const d=companyDef(t);return d&&d.sector===sectorFilter;});
+  if(q)tickers=tickers.filter(t=>{const d=companyDef(t);return d&&(d.name.toLowerCase().includes(q)||t.toLowerCase().includes(q));});
+  tickers.sort((a,b)=>marketCap(b)-marketCap(a));
+  box.innerHTML=tickers.length?tickers.map(companyRowHTML).join("")
+    :'<div class="empty"><span class="e">🔍</span>No companies match that.</div>';
+}
+async function toggleWatch(ticker){
+  if(!myDoc)return;
+  const wl=myDoc.watchlist||[];
+  const ref=db.collection("users").doc(me.uid);
+  try{
+    if(wl.includes(ticker)){
+      await ref.update({watchlist:firebase.firestore.FieldValue.arrayRemove(ticker)});
+      toast("Removed "+ticker+" from watchlist");
+    }else{
+      await ref.update({watchlist:firebase.firestore.FieldValue.arrayUnion(ticker)});
+      toast("⭐ Watching "+ticker,"good"); blip(990,.1,"sine");
+    }
+  }catch(e){toast("Couldn't update watchlist","bad");}
+}
+function renderTicker(){
+  const evs=recentNews(6);
+  let items=evs.map(e=>'<span>'+(e.up?"🟢":"🔴")+" "+esc(e.headline)+'</span>');
+  if(!items.length)items=["<span>📰 Market is calm… for now. Watch for news events that move prices!</span>"];
+  const prices=allTickers().slice(0,10).map(t=>{
+    const c=priceChange(t,3600e3);
+    return '<span>'+t+' <b>'+fmtFull(getPrice(t))+'</b> <span class="'+(c>=0?"up":"down")+'">'+fmtPct(c)+'</span></span>';
+  });
+  const html=items.concat(prices).join("");
+  $("tickerTrack").innerHTML=html+html;
+}
+function renderNews(){
+  const evs=recentNews(24);
+  if(!evs.length){$("marketNews").innerHTML='<div class="empty"><span class="e">📰</span>No news events in the last 24 hours.</div>';return;}
+  $("marketNews").innerHTML='<div class="card" style="padding:4px 2px">'+evs.map(e=>{
+    const live=now()>=e.start&&now()<=e.end;
+    return '<div class="news-item"><div>'+(e.up?"🟢":"🔴")+' <b>'+esc(e.headline)+'</b></div>'
+      +'<div class="tiny muted mt8">'+esc(e.label)+' · '+(e.up?"+":"−")+Math.round(e.mag*100)+'% impact · '
+      +(live?'<b class="gold">LIVE NOW</b> · ends '+timeAgo(e.end).replace(" ago","")+' from now':timeAgo(e.start))+'</div></div>';
+  }).join("")+'</div><div class="tiny muted center mt12">News events move prices while they\'re live. Trade the hype!</div>';
+}
+function renderTrending(){
+  const tickers=allTickers();
+  const byChange=tickers.map(t=>({t,c:priceChange(t,3600e3)})).sort((a,b)=>b.c-a.c);
+  const gainers=byChange.slice(0,5), losers=byChange.slice(-5).reverse();
+  const byCap=tickers.slice().sort((a,b)=>marketCap(b)-marketCap(a)).slice(0,5);
+  const row=(t,right)=>{const d=companyDef(t);return '<div class="mkt-row" onclick="openCompany(\''+t+'\')">'
+    +'<div class="logo-badge" style="background:linear-gradient(135deg,'+esc(d.color)+',#11182788)">'+esc(d.emoji)+'</div>'
+    +'<div class="mkt-main"><div class="mkt-name">'+esc(d.name)+'</div><div class="mkt-sub">'+t+'</div></div>'
+    +'<div class="mkt-right">'+right+'</div></div>';};
+  $("marketTrend").innerHTML=
+    '<div class="section-title">🚀 Top Gainers (1h)</div>'
+    +gainers.map(x=>row(x.t,'<div class="mkt-price up">'+fmtPct(x.c)+'</div><div class="mkt-sub">'+fmtFull(getPrice(x.t))+'</div>')).join("")
+    +'<div class="section-title">💀 Top Losers (1h)</div>'
+    +losers.map(x=>row(x.t,'<div class="mkt-price down">'+fmtPct(x.c)+'</div><div class="mkt-sub">'+fmtFull(getPrice(x.t))+'</div>')).join("")
+    +'<div class="section-title">🐋 Biggest Market Cap</div>'
+    +byCap.map(t=>row(t,'<div class="mkt-price">'+fmt$(marketCap(t))+'</div><div class="mkt-sub">'+fmtFull(getPrice(t))+' / share</div>')).join("");
+}
+function renderFeed(){
+  const box=$("tradeFeed"); if(!box)return;
+  if(!tradeFeed.length){box.innerHTML='<div class="empty">No trades yet. Be the first! 🚀</div>';return;}
+  box.innerHTML=tradeFeed.map(tr=>
+    '<div class="feed-row"><span class="tag '+esc(tr.type)+'">'+esc(tr.type.toUpperCase())+'</span>'
+    +'<span><b>'+esc(tr.username)+'</b> '+esc(tr.type==="buy"?"bought":tr.type==="sell"?"sold":tr.type==="short"?"shorted":"covered")
+    +' <b>'+fmtNum(tr.shares)+' '+esc(tr.ticker)+'</b> @ '+fmtFull(tr.price)+'</span>'
+    +'<span class="tiny muted" style="margin-left:auto">'+timeAgo(tr.ts)+'</span></div>').join("");
+}
+
+/* ---------------- company page ---------------- */
+function openCompany(ticker){
+  currentTicker=ticker;
+  tradeSide="buy"; tradeMode="shares";
+  renderCompanyPage();
+  showView("company");
+  loadShareholders(ticker);
+}
+function renderCompanyPage(){
+  const ticker=currentTicker, def=companyDef(ticker);
+  if(!def){$("companyDetail").innerHTML='<div class="empty">Company not found.</div>';return;}
+  const watched=myDoc&&(myDoc.watchlist||[]).includes(ticker);
+  $("companyDetail").innerHTML=
+    '<div class="row-flex" style="align-items:center">'
+    +'<div class="logo-badge" style="width:58px;height:58px;font-size:31px;background:linear-gradient(135deg,'+esc(def.color)+',#11182788)">'+esc(def.emoji)+'</div>'
+    +'<div style="flex:1;min-width:0"><div style="font-size:21px;font-weight:900;line-height:1.15">'+esc(def.name)+'</div>'
+    +'<div class="small muted bold">'+ticker+' · '+esc(def.sector)
+    +(def.builtin?"":' · founded by <a href="#" onclick="openPlayer(\''+esc(def.founderUid)+'\');return false">'+esc(def.founderName||"player")+'</a>')
+    +'</div></div>'
+    +'<button class="star-btn'+(watched?" on":"")+'" style="font-size:27px" onclick="toggleWatch(\''+ticker+'\').then(renderCompanyPage)">'+(watched?"★":"☆")+'</button>'
+    +'</div>'
+    +(def.pitch?'<div class="small muted mt8">“'+esc(def.pitch)+'”</div>':"")
+    +'<div class="big-price mt12" id="coPrice">'+fmtFull(getPrice(ticker))+'</div>'
+    +'<div class="bold" id="coChanges"></div>'
+    +'<div class="card mt12" style="padding:12px">'
+    +'<div class="seg mb8" id="tfSeg">'
+    +["1H","1D","1W"].map(tf=>'<button data-tf="'+tf+'" class="'+(chartTF===tf?"on":"")+'" onclick="setTF(\''+tf+'\')">'+tf+'</button>').join("")
+    +'</div><canvas class="chart" id="coChart"></canvas>'
+    +'<div class="stat-grid" id="coStats"></div></div>'
+    +'<div id="positionBox"></div>'
+    + tradePanelHTML(ticker)
+    +'<div class="section-title">🔔 Price Alert</div>'
+    +'<div class="card"><div class="row-flex">'
+    +'<select id="alertDir" style="flex:0 0 118px"><option value="above">Goes above</option><option value="below">Drops below</option></select>'
+    +'<input id="alertPrice" type="number" min="0.01" step="0.01" placeholder="Price $">'
+    +'<button class="btn btn-ghost" style="flex:0 0 auto" onclick="addAlert()">Set</button>'
+    +'</div><div class="tiny muted mt8">We\'ll ping you in-game the second '+ticker+' crosses it.</div></div>'
+    +'<div id="upgradeBox"></div>'
+    +'<div class="section-title">🐋 Top Shareholders</div>'
+    +'<div class="card" id="shareholders" style="padding:6px 14px"><div class="empty">Loading…</div></div>';
+  renderCompanyHead();
+  renderPositionBox();
+  renderUpgradeBox();
+  updateTradePreview();
+}
+function setTF(tf){
+  chartTF=tf;
+  document.querySelectorAll("#tfSeg button").forEach(b=>b.classList.toggle("on",b.dataset.tf===tf));
+  drawCompanyChart();
+}
+function renderCompanyHead(){
+  if(currentView!=="company"||!currentTicker)return;
+  const ticker=currentTicker, def=companyDef(ticker); if(!def)return;
+  const p=getPrice(ticker);
+  const pe=$("coPrice"); if(pe)pe.textContent=fmtFull(p);
+  const c1=priceChange(ticker,3600e3), c24=priceChange(ticker,24*3600e3);
+  const ce=$("coChanges");
+  if(ce)ce.innerHTML='<span class="'+(c1>=0?"up":"down")+'">'+fmtPct(c1)+' (1h)</span> · <span class="'+(c24>=0?"up":"down")+'">'+fmtPct(c24)+' (24h)</span>';
+  const se=$("coStats");
+  if(se)se.innerHTML=
+    '<div class="stat-cell"><div class="k">Market Cap</div><div class="v">'+fmt$(marketCap(ticker))+'</div></div>'
+    +'<div class="stat-cell"><div class="k">Shares Out</div><div class="v">'+fmtNum(def.totalShares)+'</div></div>'
+    +'<div class="stat-cell"><div class="k">Public Float</div><div class="v">'+fmtNum(def.floatShares)+'</div></div>'
+    +'<div class="stat-cell"><div class="k">Trading Pressure</div><div class="v '+(pressureEff(ticker,now())>=0?"up":"down")+'">'+fmtPct(pressureEff(ticker,now())*100)+'</div></div>';
+  drawCompanyChart();
+}
+function tickCompanyPage(){renderCompanyHead();renderPositionBox();updateTradePreview();}
+function drawCompanyChart(){
+  const cv=$("coChart"); if(!cv||!currentTicker)return;
+  const span=chartTF==="1H"?3600e3:chartTF==="1D"?24*3600e3:7*24*3600e3;
+  const pts=chartTF==="1H"?60:96;
+  const t=now(), vals=[];
+  for(let i=pts-1;i>=0;i--)vals.push(getPrice(currentTicker,t-span*i/(pts-1)));
+  drawLineChart(cv,vals);
+}
+function drawLineChart(cv,vals){
+  const dpr=window.devicePixelRatio||1;
+  const w=cv.clientWidth,h=cv.clientHeight;
+  if(!w||!h)return;
+  cv.width=w*dpr; cv.height=h*dpr;
+  const ctx=cv.getContext("2d"); ctx.scale(dpr,dpr);
+  let min=Math.min.apply(null,vals),max=Math.max.apply(null,vals);
+  const pad=(max-min)*0.12||1; min-=pad; max+=pad;
+  const X=i=>8+(w-16)*i/(vals.length-1), Y=v=>8+(h-30)*(1-(v-min)/(max-min));
+  const up=vals[vals.length-1]>=vals[0];
+  const col=up?"#22c55e":"#f43f5e";
+  ctx.beginPath();
+  vals.forEach((v,i)=>{i?ctx.lineTo(X(i),Y(v)):ctx.moveTo(X(i),Y(v));});
+  ctx.strokeStyle=col; ctx.lineWidth=2.4; ctx.lineJoin="round"; ctx.stroke();
+  ctx.lineTo(X(vals.length-1),h-18); ctx.lineTo(X(0),h-18); ctx.closePath();
+  const grad=ctx.createLinearGradient(0,0,0,h);
+  grad.addColorStop(0,up?"rgba(34,197,94,.32)":"rgba(244,63,94,.32)");
+  grad.addColorStop(1,"rgba(0,0,0,0)");
+  ctx.fillStyle=grad; ctx.fill();
+  ctx.fillStyle=getComputedStyle(document.body).getPropertyValue("--muted");
+  ctx.font="700 11px sans-serif";
+  ctx.fillText(fmtFull(max-pad),8,14);
+  ctx.fillText(fmtFull(min+pad),8,h-20);
+  const lx=X(vals.length-1),ly=Y(vals[vals.length-1]);
+  ctx.beginPath();ctx.arc(lx,ly,4,0,7);ctx.fillStyle=col;ctx.fill();
+}
+function renderPositionBox(){
+  const box=$("positionBox"); if(!box||!currentTicker)return;
+  const h=myHoldings[currentTicker];
+  if(!h||(!(h.shares>0)&&!(h.shortShares>0))){box.innerHTML="";return;}
+  const p=getPrice(currentTicker);
+  let html='<div class="section-title">💼 Your Position</div><div class="card"><div class="stat-grid" style="margin-top:0">';
+  if(h.shares>0){
+    const pl=(p-h.avgCost)*h.shares;
+    html+='<div class="stat-cell"><div class="k">Shares Owned</div><div class="v">'+fmtNum(h.shares)+'</div></div>'
+      +'<div class="stat-cell"><div class="k">Avg Cost</div><div class="v">'+fmtFull(h.avgCost)+'</div></div>'
+      +'<div class="stat-cell"><div class="k">Value</div><div class="v">'+fmt$(h.shares*p)+'</div></div>'
+      +'<div class="stat-cell"><div class="k">Profit / Loss</div><div class="v '+(pl>=0?"up":"down")+'">'+fmt$(pl)+' ('+fmtPct(h.avgCost?((p-h.avgCost)/h.avgCost)*100:0)+')</div></div>';
+  }
+  if(h.shortShares>0){
+    const pl=(h.shortAvg-p)*h.shortShares;
+    html+='<div class="stat-cell"><div class="k">Shorted Shares</div><div class="v">'+fmtNum(h.shortShares)+'</div></div>'
+      +'<div class="stat-cell"><div class="k">Short Avg</div><div class="v">'+fmtFull(h.shortAvg)+'</div></div>'
+      +'<div class="stat-cell"><div class="k">Buyback Cost</div><div class="v">'+fmt$(h.shortShares*p)+'</div></div>'
+      +'<div class="stat-cell"><div class="k">Short P/L</div><div class="v '+(pl>=0?"up":"down")+'">'+fmt$(pl)+'</div></div>';
+  }
+  box.innerHTML=html+"</div></div>";
+}
+
+/* ---------------- trading ---------------- */
+function tradePanelHTML(ticker){
+  return '<div class="section-title">💱 Trade '+ticker+'</div><div class="card">'
+    +'<div class="seg" id="sideSeg">'
+    +'<button data-side="buy" class="on buy" onclick="setTradeSide(\'buy\')">Buy</button>'
+    +'<button data-side="sell" onclick="setTradeSide(\'sell\')">Sell</button>'
+    +'<button data-side="short" onclick="setTradeSide(\'short\')">Short</button>'
+    +'<button data-side="cover" onclick="setTradeSide(\'cover\')">Cover</button>'
+    +'</div>'
+    +'<div class="row-flex mt12">'
+    +'<input id="trAmt" type="number" min="0" step="any" placeholder="Amount" oninput="updateTradePreview()">'
+    +'<div class="seg" style="flex:0 0 132px" id="modeSeg">'
+    +'<button data-mode="shares" class="on" onclick="setTradeMode(\'shares\')">Shares</button>'
+    +'<button data-mode="dollars" onclick="setTradeMode(\'dollars\')">$</button>'
+    +'</div></div>'
+    +'<div class="quick-row">'
+    +[10,25,50,100].map(p=>'<button class="chip" onclick="quickAmt('+p+')">'+(p===100?"MAX":p+"%")+'</button>').join("")
+    +'</div>'
+    +'<div class="small muted mt12" id="trPreview"></div>'
+    +'<button class="btn btn-green btn-block mt12" id="trBtn" onclick="doTradeUI()">Buy</button>'
+    +'<div class="tiny muted mt8" id="trHint"></div>'
+    +'<div style="border-top:1.5px solid var(--border);margin:16px 0 4px"></div>'
+    +'<label>🎯 Or place a limit order (auto-trades at your price)</label>'
+    +'<div class="row-flex">'
+    +'<select id="limSide" style="flex:0 0 96px"><option value="buy">Buy</option><option value="sell">Sell</option></select>'
+    +'<input id="limShares" type="number" min="1" step="1" placeholder="Shares">'
+    +'<input id="limPrice" type="number" min="0.01" step="0.01" placeholder="At $">'
+    +'<button class="btn btn-ghost" style="flex:0 0 auto" onclick="placeLimit()">Place</button>'
+    +'</div></div>';
+}
+function setTradeSide(side){
+  tradeSide=side;
+  document.querySelectorAll("#sideSeg button").forEach(b=>{
+    b.className=b.dataset.side===side?("on "+(side==="buy"||side==="cover"?"buy":"sell")):"";
+  });
+  const btn=$("trBtn");
+  btn.textContent={buy:"🟢 Buy",sell:"🔴 Sell",short:"🟣 Short Sell",cover:"🔵 Cover Short"}[side];
+  btn.className="btn btn-block mt12 "+(side==="buy"||side==="cover"?"btn-green":"btn-red");
+  $("trHint").textContent={
+    buy:"Buy shares now. Sell later if the price goes up.",
+    sell:"Sell shares you own and pocket the cash.",
+    short:"Bet the price DROPS: sell borrowed shares now, buy back cheaper later. Risky!",
+    cover:"Buy back shares you shorted to close the bet."
+  }[side];
+  updateTradePreview();
+}
+function setTradeMode(mode){
+  tradeMode=mode;
+  document.querySelectorAll("#modeSeg button").forEach(b=>b.classList.toggle("on",b.dataset.mode===mode));
+  updateTradePreview();
+}
+function tradeSharesFromInput(){
+  const amt=parseFloat(($("trAmt")||{}).value)||0;
+  if(amt<=0)return 0;
+  if(tradeMode==="shares")return Math.floor(amt);
+  return Math.floor(amt/getPrice(currentTicker));
+}
+function quickAmt(pct){
+  if(!myDoc||!currentTicker)return;
+  const price=getPrice(currentTicker), h=myHoldings[currentTicker]||{};
+  let maxShares=0;
+  if(tradeSide==="buy")maxShares=Math.floor((myDoc.cash||0)/price);
+  else if(tradeSide==="sell")maxShares=h.shares||0;
+  else if(tradeSide==="short")maxShares=Math.floor(myNetWorth()/price);
+  else if(tradeSide==="cover")maxShares=Math.min(h.shortShares||0,Math.floor((myDoc.cash||0)/price));
+  const shares=Math.max(0,Math.floor(maxShares*pct/100));
+  $("trAmt").value=tradeMode==="shares"?shares:Math.floor(shares*price);
+  updateTradePreview();
+}
+function updateTradePreview(){
+  const el=$("trPreview"); if(!el||!currentTicker||!myDoc)return;
+  const shares=tradeSharesFromInput(), price=getPrice(currentTicker);
+  const h=myHoldings[currentTicker]||{};
+  el.innerHTML="≈ <b>"+fmtNum(shares)+" shares</b> · <b>"+fmtFull(shares*price)+"</b> @ "+fmtFull(price)
+    +"<br>Cash: <b>"+fmtFull(myDoc.cash||0)+"</b> · You own: <b>"+fmtNum(h.shares||0)+"</b>"
+    +((h.shortShares||0)>0?" · Shorted: <b>"+fmtNum(h.shortShares)+"</b>":"");
+}
+async function doTradeUI(){
+  const shares=tradeSharesFromInput();
+  if(shares<1){toast("Enter an amount first","bad");sfx.bad();return;}
+  const btn=$("trBtn"); btn.disabled=true;
+  try{await executeTrade(currentTicker,tradeSide,shares);}
+  finally{btn.disabled=false;updateTradePreview();}
+}
+/* core trade execution — also used by limit orders */
+async function executeTrade(ticker,side,shares,quiet){
+  if(!myDoc)throw new Error("not logged in");
+  if(myDoc.banned&&!isOwner()){toast("🚫 Banned accounts can't trade","bad");throw new Error("banned");}
+  const def=companyDef(ticker);
+  if(!def){toast("Company not found","bad");throw new Error("no company");}
+  const price=getPrice(ticker), total=shares*price;
+  const h=Object.assign({uid:me.uid,ticker,shares:0,avgCost:0,shortShares:0,shortAvg:0},myHoldings[ticker]||{});
+  const cash=myDoc.cash||0;
+  let cashDelta=0;
+
+  if(side==="buy"){
+    if(total>cash){toast("💸 Not enough cash — need "+fmtFull(total),"bad");sfx.bad();throw new Error("cash");}
+    if(!def.builtin){
+      const snap=await db.collection("holdings").where("ticker","==",ticker).get();
+      let held=0; snap.forEach(d=>{held+=d.data().shares||0;});
+      const avail=Math.max(0,def.floatShares-held);
+      if(shares>avail){toast("Only "+fmtNum(avail)+" shares of "+ticker+" left on the market!","bad");sfx.bad();throw new Error("float");}
+    }
+    h.avgCost=h.shares>0?((h.avgCost*h.shares)+total)/(h.shares+shares):price;
+    h.shares+=shares; cashDelta=-total;
+  }else if(side==="sell"){
+    if(shares>(h.shares||0)){toast("You only own "+fmtNum(h.shares||0)+" shares","bad");sfx.bad();throw new Error("shares");}
+    h.shares-=shares; if(h.shares===0)h.avgCost=0;
+    cashDelta=total;
+  }else if(side==="short"){
+    const newShortValue=((h.shortShares||0)+shares)*price;
+    if(newShortValue>Math.max(0,myNetWorth())){toast("🛑 Margin limit: short position can't exceed your net worth","bad");sfx.bad();throw new Error("margin");}
+    h.shortAvg=h.shortShares>0?((h.shortAvg*h.shortShares)+total)/(h.shortShares+shares):price;
+    h.shortShares=(h.shortShares||0)+shares;
+    cashDelta=total; // proceeds held as margin (liability counted in net worth)
+  }else if(side==="cover"){
+    if(shares>(h.shortShares||0)){toast("You only shorted "+fmtNum(h.shortShares||0)+" shares","bad");sfx.bad();throw new Error("shares");}
+    if(total>cash){toast("💸 Not enough cash to cover — need "+fmtFull(total),"bad");sfx.bad();throw new Error("cash");}
+    h.shortShares-=shares; if(h.shortShares===0)h.shortAvg=0;
+    cashDelta=-total;
+  }
+
+  const batch=db.batch();
+  batch.update(db.collection("users").doc(me.uid),{
+    cash:firebase.firestore.FieldValue.increment(cashDelta),
+    tradesCount:firebase.firestore.FieldValue.increment(1)
+  });
+  batch.set(db.collection("holdings").doc(me.uid+"_"+ticker),h);
+  batch.set(db.collection("trades").doc(),{
+    uid:me.uid,username:myDoc.username,ticker,type:side,shares,price,ts:now()
+  });
+  await batch.commit();
+
+  /* trading pressure pushes the price (best-effort) */
+  try{
+    const sign=(side==="buy"||side==="cover")?1:-1;
+    const cap=Math.max(1,marketCap(ticker));
+    const delta=sign*clamp(total/cap*3,0,0.35);
+    const cur=pressureEff(ticker,now());
+    const next=clamp(cur+delta,-0.8,2);
+    const payload={pressure:next,pressureTs:now()};
+    if(def.builtin)payload.builtin=true;
+    await db.collection("companies").doc(ticker).set(payload,{merge:true});
+  }catch(e){/* pressure is best-effort */}
+
+  if(!quiet){
+    const verb={buy:"Bought",sell:"Sold",short:"Shorted",cover:"Covered"}[side];
+    toast(verb+" "+fmtNum(shares)+" "+ticker+" @ "+fmtFull(price),side==="buy"||side==="cover"?"good":"gold");
+    if(side==="buy"||side==="cover")sfx.buy();else sfx.sell();
+  }
+  appendWorthHistory();
+  if(total>=5000)grantAchievement("big_trade");
+  checkAchievements();
+  return price;
+}
+async function addAlert(){
+  const price=parseFloat($("alertPrice").value);
+  const dir=$("alertDir").value;
+  if(!price||price<=0){toast("Enter an alert price","bad");return;}
+  try{
+    await db.collection("users").doc(me.uid).update({
+      alerts:firebase.firestore.FieldValue.arrayUnion({ticker:currentTicker,price,dir})
+    });
+    toast("🔔 Alert set: "+currentTicker+" "+dir+" "+fmtFull(price),"good");
+    $("alertPrice").value="";
+  }catch(e){toast("Couldn't set alert","bad");}
+}
+async function placeLimit(){
+  const side=$("limSide").value;
+  const shares=Math.floor(parseFloat($("limShares").value)||0);
+  const price=parseFloat($("limPrice").value)||0;
+  if(shares<1||price<=0){toast("Enter shares + limit price","bad");return;}
+  const order={id:"lo"+now()+Math.floor(Math.random()*9999),ticker:currentTicker,side,shares,price};
+  try{
+    await db.collection("users").doc(me.uid).update({
+      limitOrders:firebase.firestore.FieldValue.arrayUnion(order)
+    });
+    toast("🎯 Limit order placed: "+side+" "+fmtNum(shares)+" "+currentTicker+" @ "+fmtFull(price),"good");
+    $("limShares").value="";$("limPrice").value="";
+  }catch(e){toast("Couldn't place limit order","bad");}
+}
+const userCache={};
+async function loadShareholders(ticker){
+  const box=$("shareholders"); if(!box)return;
+  try{
+    const snap=await db.collection("holdings").where("ticker","==",ticker).get();
+    const rows=[];
+    snap.forEach(d=>{const h=d.data();if((h.shares||0)>0)rows.push(h);});
+    rows.sort((a,b)=>b.shares-a.shares);
+    const top=rows.slice(0,8);
+    if(!top.length){box.innerHTML='<div class="empty">Nobody owns shares yet. Be the first whale 🐋</div>';return;}
+    const def=companyDef(ticker);
+    const html=[];
+    for(const h of top){
+      let u=userCache[h.uid];
+      if(!u){
+        try{const s=await db.collection("users").doc(h.uid).get();u=s.exists?Object.assign({uid:h.uid},s.data()):null;}
+        catch(e){u=null;}
+        if(u)userCache[h.uid]=u;
+      }
+      const pct=def&&def.totalShares?((h.shares/def.totalShares)*100).toFixed(1):"0";
+      html.push('<div class="holder-row" '+(u?'onclick="openPlayer(\''+h.uid+'\')" style="cursor:pointer"':"")+'>'
+        +avatarHTML(u,"sm")
+        +'<div style="flex:1;min-width:0"><b>'+esc(u?(u.profile&&u.profile.displayName||u.username):"Unknown")+'</b>'
+        +(ownerInfo&&ownerInfo.uid===h.uid?' 👑':"")
+        +'<div class="tiny muted">'+fmtNum(h.shares)+' shares · '+pct+'% of company</div></div>'
+        +'<b>'+fmt$(h.shares*getPrice(ticker))+'</b></div>');
+    }
+    if(currentTicker===ticker&&$("shareholders"))$("shareholders").innerHTML=html.join("");
+  }catch(e){
+    if($("shareholders"))$("shareholders").innerHTML='<div class="empty">Couldn\'t load shareholders.</div>';
+  }
+}
+function avatarHTML(u,size){
+  const p=(u&&u.profile)||{};
+  const cls="avatar"+(size?" "+size:"");
+  if(p.avatarImg)return '<div class="'+cls+'"><img src="'+esc(p.avatarImg)+'" alt=""></div>';
+  const bg=p.accent?(' style="background:linear-gradient(135deg,'+esc(p.accent)+',#11182788)"'):"";
+  return '<div class="'+cls+'"'+bg+'>'+esc(p.avatarEmoji||"😎")+'</div>';
+}
+
+/* ---------------- achievements ---------------- */
+const ACHIEVEMENTS=[
+  {id:"first_trade",e:"🎯",n:"First Trade",d:"Make your first trade"},
+  {id:"trades10",e:"🔁",n:"Getting Warm",d:"Make 10 trades"},
+  {id:"trades100",e:"💯",n:"Day Trader",d:"Make 100 trades"},
+  {id:"founder",e:"🏢",n:"Founder",d:"Found your own company"},
+  {id:"worth25k",e:"💰",n:"25K Club",d:"Reach $25,000 net worth"},
+  {id:"worth100k",e:"🤑",n:"Six Figures",d:"Reach $100,000 net worth"},
+  {id:"worth1m",e:"👑",n:"Millionaire",d:"Reach $1,000,000 net worth"},
+  {id:"short_first",e:"🟣",n:"Bear Mode",d:"Short a stock"},
+  {id:"diversified",e:"🧺",n:"Diversified",d:"Own 5 different companies"},
+  {id:"big_trade",e:"🐋",n:"Whale Move",d:"Single trade worth $5,000+"},
+  {id:"streak7",e:"🔥",n:"On Fire",d:"7-day login streak"},
+  {id:"watcher",e:"⭐",n:"Watcher",d:"Watchlist 5 companies"}
+];
+async function checkAchievements(){
+  if(!myDoc||achBusy)return;
+  const got=new Set(myDoc.achievements||[]);
+  const worth=myNetWorth();
+  const ownedCount=Object.values(myHoldings).filter(h=>(h.shares||0)>0).length;
+  const founded=Object.values(companyDocs).some(d=>!d.builtin&&d.founderUid===me.uid);
+  const checks={
+    first_trade:(myDoc.tradesCount||0)>=1,
+    trades10:(myDoc.tradesCount||0)>=10,
+    trades100:(myDoc.tradesCount||0)>=100,
+    founder:founded,
+    worth25k:worth>=25000, worth100k:worth>=100000, worth1m:worth>=1000000,
+    short_first:Object.values(myHoldings).some(h=>(h.shortShares||0)>0),
+    diversified:ownedCount>=5,
+    streak7:(myDoc.dailyStreak||0)>=7,
+    watcher:(myDoc.watchlist||[]).length>=5
+  };
+  const fresh=Object.keys(checks).filter(id=>checks[id]&&!got.has(id));
+  if(!fresh.length)return;
+  achBusy=true;
+  try{
+    await db.collection("users").doc(me.uid).update({
+      achievements:firebase.firestore.FieldValue.arrayUnion.apply(null,fresh)
+    });
+    fresh.forEach(id=>{
+      const a=ACHIEVEMENTS.find(x=>x.id===id);
+      if(a)toast("🏆 Achievement unlocked: "+a.e+" "+a.n,"gold");
+    });
+    sfx.win();
+  }catch(e){}finally{achBusy=false;}
+}
+async function grantAchievement(id){
+  if(!myDoc||(myDoc.achievements||[]).includes(id))return;
+  try{
+    await db.collection("users").doc(me.uid).update({
+      achievements:firebase.firestore.FieldValue.arrayUnion(id)
+    });
+    const a=ACHIEVEMENTS.find(x=>x.id===id);
+    if(a){toast("🏆 Achievement unlocked: "+a.e+" "+a.n,"gold");sfx.win();}
+  }catch(e){}
+}
+let histBusy=false;
+async function appendWorthHistory(){
+  if(!myDoc||histBusy)return;
+  const hist=myDoc.netWorthHistory||[];
+  const v=Math.round(myNetWorth());
+  const last=hist[hist.length-1];
+  if(last&&now()-last.t<30*60e3&&Math.abs(v-last.v)<Math.max(50,last.v*0.03))return;
+  histBusy=true;
+  try{
+    const next=hist.concat([{t:now(),v}]).slice(-120);
+    await db.collection("users").doc(me.uid).update({netWorthHistory:next});
+  }catch(e){}finally{histBusy=false;}
+}
+
+/* ---------------- daily bonus + dividends ---------------- */
+function dayStr(d){d=d||new Date();return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();}
+function dailyAvailable(){return myDoc&&myDoc.lastDaily!==dayStr();}
+function dailyReward(streak){return 250+50*Math.min(Math.max(streak-1,0),10);}
+async function claimDaily(){
+  if(!dailyAvailable())return;
+  const y=new Date(); y.setDate(y.getDate()-1);
+  const streak=myDoc.lastDaily===dayStr(y)?(myDoc.dailyStreak||0)+1:1;
+  const reward=dailyReward(streak);
+  try{
+    await db.collection("users").doc(me.uid).update({
+      cash:firebase.firestore.FieldValue.increment(reward),
+      lastDaily:dayStr(),dailyStreak:streak
+    });
+    toast("🎁 Daily bonus: +"+fmtFull(reward)+" (🔥 "+streak+"-day streak)","good");
+    sfx.win(); closeModal(); renderDailyDividend();
+    if(streak>=7)grantAchievement("streak7");
+  }catch(e){toast("Couldn't claim daily bonus","bad");}
+}
+let dailyPrompted=false;
+function maybeDailyPrompt(){
+  setTimeout(()=>{
+    if(dailyPrompted||!dailyAvailable())return;
+    dailyPrompted=true;
+    const y=new Date(); y.setDate(y.getDate()-1);
+    const streak=myDoc.lastDaily===dayStr(y)?(myDoc.dailyStreak||0)+1:1;
+    openModal('<div class="center"><div style="font-size:56px">🎁</div>'
+      +'<h2 style="font-weight:900;font-size:23px;margin:8px 0 4px">Daily Bonus!</h2>'
+      +'<p class="muted">🔥 '+streak+'-day streak<br><b class="gold" style="font-size:26px">+'+fmtFull(dailyReward(streak))+'</b></p>'
+      +'<button class="btn btn-primary btn-block mt16" onclick="claimDaily()">Claim</button>'
+      +'<button class="btn btn-ghost btn-block mt8" onclick="closeModal()">Later</button></div>');
+  },1200);
+}
+function dividendInfo(){
+  if(!myDoc)return{owed:0,periods:0};
+  const period=Math.floor(now()/(6*3600e3));
+  const last=(myDoc.lastDividendClaim==null)?period:myDoc.lastDividendClaim;
+  const due=Math.max(0,period-last);
+  const periods=Math.min(due,4);
+  let base=0;
+  Object.keys(myHoldings).forEach(t=>{base+=(myHoldings[t].shares||0)*getPrice(t);});
+  return{owed:periods*0.005*base,periods,period};
+}
+async function claimDividends(){
+  const info=dividendInfo();
+  if(info.owed<0.01)return;
+  try{
+    await db.collection("users").doc(me.uid).update({
+      cash:firebase.firestore.FieldValue.increment(Math.round(info.owed*100)/100),
+      lastDividendClaim:info.period
+    });
+    toast("💸 Dividends claimed: +"+fmtFull(info.owed),"good"); sfx.win();
+    renderDailyDividend();
+  }catch(e){toast("Couldn't claim dividends","bad");}
+}
+function renderDailyDividend(){
+  const dBox=$("dailyBox"), vBox=$("dividendBox");
+  if(!dBox||!myDoc)return;
+  if(dailyAvailable()){
+    const y=new Date(); y.setDate(y.getDate()-1);
+    const streak=myDoc.lastDaily===dayStr(y)?(myDoc.dailyStreak||0)+1:1;
+    dBox.innerHTML='<div class="card mb12" style="border-color:var(--gold)"><div class="row-flex">'
+      +'<div style="flex:1"><b>🎁 Daily bonus ready!</b><div class="small muted">🔥 '+streak+'-day streak · +'+fmtFull(dailyReward(streak))+'</div></div>'
+      +'<button class="btn btn-primary" style="flex:none" onclick="claimDaily()">Claim</button></div></div>';
+  }else dBox.innerHTML="";
+  const info=dividendInfo();
+  if(info.owed>=0.01){
+    vBox.innerHTML='<div class="card mb12" style="border-color:var(--green)"><div class="row-flex">'
+      +'<div style="flex:1"><b>💸 Dividends due: '+fmtFull(info.owed)+'</b><div class="small muted">Your companies pay 0.5% every 6 hours ('+info.periods+' payout'+(info.periods>1?"s":"")+' waiting)</div></div>'
+      +'<button class="btn btn-green" style="flex:none" onclick="claimDividends()">Claim</button></div></div>';
+  }else vBox.innerHTML="";
+  $("pfDot").classList.toggle("show",dailyAvailable()||info.owed>=0.01);
+}
+
+/* ---------------- portfolio ---------------- */
+function renderPortfolio(full){
+  if(!myDoc)return;
+  const worth=myNetWorth();
+  let pl=0;
+  Object.keys(myHoldings).forEach(t=>{
+    const h=myHoldings[t],p=getPrice(t);
+    if(h.shares>0)pl+=(p-h.avgCost)*h.shares;
+    if(h.shortShares>0)pl+=(h.shortAvg-p)*h.shortShares;
+  });
+  $("pfWorth").textContent=fmt$(worth);
+  $("pfCash").textContent=fmt$(myDoc.cash||0);
+  const plEl=$("pfPL");
+  plEl.textContent=(pl>=0?"+":"")+fmt$(pl);
+  plEl.className="v "+(pl>=0?"up":"down");
+  if(full===false)return;
+  const tickers=Object.keys(myHoldings).filter(t=>{
+    const h=myHoldings[t];return (h.shares||0)>0||(h.shortShares||0)>0;
+  }).sort((a,b)=>Math.abs((myHoldings[b].shares||0)*getPrice(b))-Math.abs((myHoldings[a].shares||0)*getPrice(a)));
+  const box=$("holdingsList");
+  if(!tickers.length){
+    box.innerHTML='<div class="empty"><span class="e">📦</span>No holdings yet.<br><button class="btn btn-primary mt12" onclick="showView(\'market\')">Browse the Market 📈</button></div>';
+  }else{
+    box.innerHTML=tickers.map(t=>{
+      const def=companyDef(t),h=myHoldings[t],p=getPrice(t);
+      if(!def)return "";
+      let lines="";
+      if(h.shares>0){
+        const v=h.shares*p, hpl=(p-h.avgCost)*h.shares;
+        lines+='<div class="mkt-sub">'+fmtNum(h.shares)+' shares · avg '+fmtFull(h.avgCost)+'</div>'
+          +'<div class="mkt-right" style="margin-left:auto"><div class="mkt-price">'+fmt$(v)+'</div>'
+          +'<div class="mkt-chg '+(hpl>=0?"up":"down")+'">'+(hpl>=0?"+":"")+fmt$(hpl)+'</div></div>';
+      }
+      if(h.shortShares>0){
+        const hpl=(h.shortAvg-p)*h.shortShares;
+        lines+='<div class="mkt-sub">🟣 Short '+fmtNum(h.shortShares)+' @ '+fmtFull(h.shortAvg)+'</div>'
+          +'<div class="mkt-right" style="margin-left:auto"><div class="mkt-price">'+fmt$(h.shortShares*p)+'</div>'
+          +'<div class="mkt-chg '+(hpl>=0?"up":"down")+'">'+(hpl>=0?"+":"")+fmt$(hpl)+'</div></div>';
+      }
+      return '<div class="hold-row" onclick="openCompany(\''+t+'\')">'
+        +'<div class="logo-badge" style="background:linear-gradient(135deg,'+esc(def.color)+',#11182788)">'+esc(def.emoji)+'</div>'
+        +'<div class="mkt-main"><div class="mkt-name">'+esc(def.name)+'</div>'+lines.split('<div class="mkt-right"')[0]+'</div>'
+        +(lines.includes('mkt-right')?'<div class="mkt-right">'+lines.split('<div class="mkt-right" style="margin-left:auto">')[1]:"")
+        +'</div>';
+    }).join("");
+  }
+  renderLimitList(); renderAlertList();
+}
+function renderLimitList(){
+  const box=$("limitList"); if(!box||!myDoc)return;
+  const orders=myDoc.limitOrders||[];
+  if(!orders.length){box.innerHTML='<div class="card small muted">No limit orders. Set one on any company page — it auto-trades when the price hits your target (while you\'re online).</div>';return;}
+  box.innerHTML=orders.map(o=>
+    '<div class="hold-row" style="cursor:default"><span class="tag '+o.side+'">'+o.side.toUpperCase()+'</span>'
+    +'<div class="mkt-main"><b>'+fmtNum(o.shares)+' '+esc(o.ticker)+'</b> @ '+fmtFull(o.price)
+    +'<div class="mkt-sub">Now '+fmtFull(getPrice(o.ticker))+'</div></div>'
+    +'<button class="btn btn-ghost btn-sm" onclick="cancelLimit(\''+o.id+'\')">Cancel</button></div>').join("");
+}
+async function cancelLimit(id){
+  const orders=(myDoc.limitOrders||[]).filter(o=>o.id!==id);
+  try{await db.collection("users").doc(me.uid).update({limitOrders:orders});toast("Limit order cancelled");}
+  catch(e){toast("Couldn't cancel","bad");}
+}
+function renderAlertList(){
+  const box=$("alertList"); if(!box||!myDoc)return;
+  const alerts=myDoc.alerts||[];
+  if(!alerts.length){box.innerHTML='<div class="card small muted">No price alerts. Set one on any company page 🔔</div>';return;}
+  box.innerHTML=alerts.map((a,i)=>
+    '<div class="hold-row" style="cursor:default"><span style="font-size:20px">🔔</span>'
+    +'<div class="mkt-main"><b>'+esc(a.ticker)+'</b> '+esc(a.dir)+' '+fmtFull(a.price)
+    +'<div class="mkt-sub">Now '+fmtFull(getPrice(a.ticker))+'</div></div>'
+    +'<button class="btn btn-ghost btn-sm" onclick="cancelAlert('+i+')">Remove</button></div>').join("");
+}
+async function cancelAlert(i){
+  const alerts=(myDoc.alerts||[]).slice(); alerts.splice(i,1);
+  try{await db.collection("users").doc(me.uid).update({alerts});}
+  catch(e){toast("Couldn't remove alert","bad");}
+}
+function renderMyTrades(mine){
+  const box=$("myTrades"); if(!box)return;
+  if(!mine.length){box.innerHTML='<div class="empty">No trades yet.</div>';return;}
+  box.innerHTML=mine.map(tr=>
+    '<div class="feed-row"><span class="tag '+esc(tr.type)+'">'+esc(tr.type.toUpperCase())+'</span>'
+    +'<span><b>'+fmtNum(tr.shares)+' '+esc(tr.ticker)+'</b> @ '+fmtFull(tr.price)+' · '+fmt$(tr.shares*tr.price)+'</span>'
+    +'<span class="tiny muted" style="margin-left:auto">'+timeAgo(tr.ts)+'</span></div>').join("");
+}
+/* alerts + limit orders checked on tick */
+async function checkAlerts(){
+  if(!myDoc||!(myDoc.alerts||[]).length)return;
+  const keep=[]; let hit=false;
+  (myDoc.alerts||[]).forEach(a=>{
+    const p=getPrice(a.ticker);
+    const fired=(a.dir==="above"&&p>=a.price)||(a.dir==="below"&&p<=a.price);
+    if(fired){
+      hit=true;
+      toast("🔔 "+a.ticker+" is "+a.dir+" "+fmtFull(a.price)+" — now "+fmtFull(p)+"!","gold");
+      sfx.alert();
+    }else keep.push(a);
+  });
+  if(hit){
+    myDoc.alerts=keep;
+    try{await db.collection("users").doc(me.uid).update({alerts:keep});}catch(e){}
+    renderAlertList();
+  }
+}
+async function checkLimitOrders(){
+  if(!myDoc||limitBusy||!(myDoc.limitOrders||[]).length)return;
+  const orders=myDoc.limitOrders||[];
+  const ready=orders.find(o=>{
+    const p=getPrice(o.ticker);
+    return (o.side==="buy"&&p<=o.price)||(o.side==="sell"&&p>=o.price);
+  });
+  if(!ready)return;
+  limitBusy=true;
+  const rest=orders.filter(o=>o.id!==ready.id);
+  myDoc.limitOrders=rest;
+  try{
+    await db.collection("users").doc(me.uid).update({limitOrders:rest});
+    await executeTrade(ready.ticker,ready.side,ready.shares,true);
+    toast("🎯 Limit order filled: "+ready.side+" "+fmtNum(ready.shares)+" "+ready.ticker+" @ "+fmtFull(getPrice(ready.ticker)),"good");
+    sfx.win();
+  }catch(e){
+    toast("🎯 Limit order for "+ready.ticker+" couldn't fill (check cash/shares) — cancelled","bad");
+  }finally{
+    limitBusy=false; renderLimitList();
+  }
+}
+
+/* ---------------- leaderboard + search ---------------- */
+async function refreshLeaderboardData(){
+  try{
+    const [us,hs]=await Promise.all([
+      db.collection("users").get(),
+      db.collection("holdings").get()
+    ]);
+    allUsers=[]; us.forEach(d=>{const u=Object.assign({uid:d.id},d.data());allUsers.push(u);userCache[d.id]=u;});
+    allHoldings=[]; hs.forEach(d=>allHoldings.push(d.data()));
+  }catch(e){console.warn("leaderboard load",e);}
+}
+function renderRanks(){
+  const box=$("rankList"); if(!box)return;
+  if(!allUsers.length){box.innerHTML='<div class="empty"><span class="e">🏆</span>Loading players…</div>';return;}
+  const q=($("playerSearch").value||"").toLowerCase();
+  let rows=allUsers.map(u=>({u,worth:userNetWorth(u,allHoldings)}))
+    .sort((a,b)=>b.worth-a.worth);
+  rows.forEach((r,i)=>r.rank=i+1);
+  if(q)rows=rows.filter(r=>
+    (r.u.username||"").toLowerCase().includes(q)||
+    ((r.u.profile&&r.u.profile.displayName)||"").toLowerCase().includes(q));
+  if(!rows.length){box.innerHTML='<div class="empty"><span class="e">🔍</span>No players match that search.</div>';return;}
+  const medals=["🥇","🥈","🥉"];
+  box.innerHTML=rows.map(r=>{
+    const u=r.u,p=u.profile||{};
+    const isOwn=ownerInfo&&ownerInfo.uid===u.uid;
+    return '<div class="rank-row'+(me&&u.uid===me.uid?" me":"")+'" onclick="openPlayer(\''+u.uid+'\')">'
+      +'<div class="rank-num">'+(medals[r.rank-1]||"#"+r.rank)+'</div>'
+      +avatarHTML(u)
+      +'<div class="mkt-main"><div class="mkt-name">'+esc(p.displayName||u.username)+(isOwn?' 👑':"")
+      +(u.banned?' <span class="badge">BANNED</span>':"")+'</div>'
+      +'<div class="mkt-sub">@'+esc(u.username)+(u.title?' · '+esc(u.title):"")+'</div></div>'
+      +'<div class="mkt-right"><div class="mkt-price gold">'+fmt$(r.worth)+'</div>'
+      +'<div class="mkt-sub">net worth</div></div></div>';
+  }).join("");
+}
+
+/* ---------------- profiles ---------------- */
+function bannerHTML(u){
+  const p=(u&&u.profile)||{};
+  if(p.bannerImg)return '<div class="banner"><img src="'+esc(p.bannerImg)+'" alt=""></div>';
+  return '<div class="banner '+esc(p.bannerStyle||"bs1")+'"></div>';
+}
+function profileCardHTML(u,worth,extraStats){
+  const p=u.profile||{};
+  const isOwn=ownerInfo&&ownerInfo.uid===u.uid;
+  return '<div class="card profile-card">'+bannerHTML(u)
+    +'<div class="profile-body">'
+    +'<div class="profile-ava">'+avatarHTML(u,"lg")+'</div>'
+    +'<div style="font-size:23px;font-weight:900;margin-top:8px">'+esc(p.displayName||u.username)+(isOwn?' 👑':"")+'</div>'
+    +'<div class="small muted bold">@'+esc(u.username)
+    +(isOwn?' · <span class="badge owner">👑 Owner</span>':(u.title?' · '+esc(u.title):""))
+    +(u.banned?' · <span class="badge">BANNED</span>':"")+'</div>'
+    +(p.bio?'<div class="mt8" style="white-space:pre-wrap;word-break:break-word">'+esc(p.bio)+'</div>':"")
+    +'<div class="stat-grid">'
+    +'<div class="stat-cell"><div class="k">🏦 Net Worth</div><div class="v gold">'+fmt$(worth)+'</div></div>'
+    +'<div class="stat-cell"><div class="k">💵 Cash</div><div class="v">'+fmt$(u.cash||0)+'</div></div>'
+    +'<div class="stat-cell"><div class="k">🔁 Trades</div><div class="v">'+fmtNum(u.tradesCount||0)+'</div></div>'
+    +'<div class="stat-cell"><div class="k">🔥 Streak</div><div class="v">'+(u.dailyStreak||0)+' days</div></div>'
+    +(extraStats||"")
+    +'</div></div></div>';
+}
+function achievementsHTML(u){
+  const got=new Set(u.achievements||[]);
+  return '<div class="section-title">🏆 Achievements ('+got.size+'/'+ACHIEVEMENTS.length+')</div>'
+    +'<div class="ach-grid">'+ACHIEVEMENTS.map(a=>
+      '<div class="ach'+(got.has(a.id)?" got":"")+'"><div class="e">'+a.e+'</div>'
+      +'<div class="n">'+a.n+'</div><div class="d">'+a.d+'</div></div>').join("")+'</div>';
+}
+function worthGraphHTML(u){
+  const hist=u.netWorthHistory||[];
+  if(hist.length<2)return "";
+  return '<div class="section-title">📈 Net Worth History</div>'
+    +'<div class="card" style="padding:12px"><canvas class="chart" id="worthChart" style="height:130px"></canvas></div>';
+}
+function drawWorthChart(u){
+  const cv=$("worthChart"); if(!cv)return;
+  const hist=(u.netWorthHistory||[]).map(p=>p.v);
+  if(hist.length<2)return;
+  drawLineChart(cv,hist);
+}
+function foundedCompaniesHTML(uid){
+  const mine=Object.keys(companyDocs).filter(t=>!companyDocs[t].builtin&&companyDocs[t].founderUid===uid);
+  if(!mine.length)return "";
+  return '<div class="section-title">🏢 Their Companies</div>'+mine.map(companyRowHTML).join("");
+}
+function renderOwnProfile(){
+  const box=$("ownProfile"); if(!box||!myDoc)return;
+  box.innerHTML=profileCardHTML(myDoc,myNetWorth())
+    +worthGraphHTML(myDoc)
+    +achievementsHTML(myDoc)
+    +foundedCompaniesHTML(me.uid);
+  drawWorthChart(myDoc);
+}
+async function openPlayer(uid){
+  if(me&&uid===me.uid){showView("profile");return;}
+  currentProfileUid=uid;
+  showView("player");
+  $("playerDetail").innerHTML='<div class="empty"><span class="e">👤</span>Loading profile…</div>';
+  try{
+    const [us,hs]=await Promise.all([
+      db.collection("users").doc(uid).get(),
+      db.collection("holdings").where("uid","==",uid).get()
+    ]);
+    if(!us.exists){$("playerDetail").innerHTML='<div class="empty">Player not found.</div>';return;}
+    const u=Object.assign({uid},us.data()); userCache[uid]=u;
+    const holds=[]; hs.forEach(d=>holds.push(d.data()));
+    const worth=userNetWorth(u,holds);
+    const top=holds.filter(h=>(h.shares||0)>0)
+      .sort((a,b)=>b.shares*getPrice(b.ticker)-a.shares*getPrice(a.ticker)).slice(0,6);
+    $("playerDetail").innerHTML=profileCardHTML(u,worth)
+      +worthGraphHTML(u)
+      +(top.length?'<div class="section-title">💼 Top Holdings</div>'+top.map(h=>{
+          const def=companyDef(h.ticker); if(!def)return "";
+          return '<div class="hold-row" onclick="openCompany(\''+h.ticker+'\')">'
+            +'<div class="logo-badge" style="background:linear-gradient(135deg,'+esc(def.color)+',#11182788)">'+esc(def.emoji)+'</div>'
+            +'<div class="mkt-main"><div class="mkt-name">'+esc(def.name)+'</div>'
+            +'<div class="mkt-sub">'+fmtNum(h.shares)+' shares</div></div>'
+            +'<b>'+fmt$(h.shares*getPrice(h.ticker))+'</b></div>';
+        }).join(""):"")
+      +achievementsHTML(u)
+      +foundedCompaniesHTML(uid)
+      +'<div class="tiny muted center mt16">Member since '+new Date(u.createdAt||now()).toLocaleDateString()+'</div>';
+    drawWorthChart(u);
+  }catch(e){
+    $("playerDetail").innerHTML='<div class="empty">Couldn\'t load that profile.</div>';
+  }
+}
+
+/* ---------------- edit profile + image upload ---------------- */
+let editState=null;
+const EMOJI_CHOICES=["😎","🐷","🚀","👑","🔥","💎","🦊","🐺","🤖","👽","🦁","🐲","🍕","🎮","⚡","🌙","⭐","💰","📈","🤑","😤","🥶","🤠","🦄"];
+function openEditProfile(){
+  const p=myDoc.profile||{};
+  editState={
+    displayName:p.displayName||myDoc.username,bio:p.bio||"",
+    avatarEmoji:p.avatarEmoji||"😎",avatarImg:p.avatarImg||"",
+    bannerImg:p.bannerImg||"",bannerStyle:p.bannerStyle||"bs1",accent:p.accent||"#f59e0b"
+  };
+  openModal(
+    '<h2 style="font-weight:900;font-size:21px">✏️ Edit Profile</h2>'
+    +'<label>Display name</label><input id="epName" maxlength="24" value="'+esc(editState.displayName)+'">'
+    +'<label>Bio</label><textarea id="epBio" maxlength="160" rows="2" placeholder="Tell the market who you are…">'+esc(editState.bio)+'</textarea>'
+    +'<label>Profile picture — upload image / GIF</label>'
+    +'<input type="file" id="epAvatarFile" accept="image/*" onchange="handleUpload(this,\'avatarImg\')">'
+    +'<div class="tiny muted mt8">GIFs keep animating (max 260KB). Photos get shrunk automatically.</div>'
+    +'<label>…or paste an image / GIF URL</label>'
+    +'<input id="epAvatarUrl" placeholder="https://…" value="'+(editState.avatarImg&&!editState.avatarImg.startsWith("data:")?esc(editState.avatarImg):"")+'">'
+    +'<label>Or pick an emoji avatar</label><div class="emoji-grid" id="epEmojis">'
+    +EMOJI_CHOICES.map(e=>'<button type="button" class="'+(editState.avatarEmoji===e?"on":"")+'" onclick="pickEmoji(\''+e+'\',this)">'+e+'</button>').join("")
+    +'</div>'
+    +'<label>Banner — upload image / GIF</label>'
+    +'<input type="file" id="epBannerFile" accept="image/*" onchange="handleUpload(this,\'bannerImg\')">'
+    +'<label>…or paste a banner image / GIF URL</label>'
+    +'<input id="epBannerUrl" placeholder="https://…" value="'+(editState.bannerImg&&!editState.bannerImg.startsWith("data:")?esc(editState.bannerImg):"")+'">'
+    +'<label>Or animated banner style</label><div class="banner-pick" id="epBanners">'
+    +["bs1","bs2","bs3","bs4","bs5","bs6"].map(b=>'<button type="button" class="'+b+(editState.bannerStyle===b?" on":"")+'" onclick="pickBanner(\''+b+'\',this)"></button>').join("")
+    +'</div>'
+    +'<label>Accent color</label><input type="color" id="epAccent" value="'+esc(editState.accent)+'">'
+    +'<div id="epPreview" class="mt16"></div>'
+    +'<button class="btn btn-primary btn-block mt16" id="epSave" onclick="saveProfile()">💾 Save Profile</button>'
+    +'<button class="btn btn-ghost btn-block mt8" onclick="closeModal()">Cancel</button>'
+  );
+  renderEditPreview();
+}
+function renderEditPreview(){
+  const box=$("epPreview"); if(!box||!editState)return;
+  const fake={username:myDoc.username,title:myDoc.title,profile:Object.assign({},editState,{
+    displayName:($("epName")||{}).value||editState.displayName,
+    bio:($("epBio")||{}).value||""
+  })};
+  box.innerHTML='<div class="tiny muted bold mb8">PREVIEW</div>'+profileCardHTML(fake,myNetWorth());
+}
+function pickEmoji(e,btn){
+  editState.avatarEmoji=e; editState.avatarImg="";
+  document.querySelectorAll("#epEmojis button").forEach(b=>b.classList.remove("on"));
+  btn.classList.add("on"); renderEditPreview();
+}
+function pickBanner(b,btn){
+  editState.bannerStyle=b; editState.bannerImg="";
+  const url=$("epBannerUrl"); if(url)url.value="";
+  document.querySelectorAll("#epBanners button").forEach(x=>x.classList.remove("on"));
+  btn.classList.add("on"); renderEditPreview();
+}
+async function handleUpload(input,field){
+  const file=input.files&&input.files[0];
+  if(!file)return;
+  try{
+    toast("Processing image…");
+    const dataUrl=await processImageFile(file);
+    editState[field]=dataUrl;
+    toast("✅ Image ready — hit Save!","good");
+    renderEditPreview();
+  }catch(e){
+    toast(e.message||"Couldn't use that image","bad"); sfx.bad();
+    input.value="";
+  }
+}
+const MAX_IMG_BYTES=260*1024;
+function processImageFile(file){
+  return new Promise((resolve,reject)=>{
+    const isGif=file.type==="image/gif"||/\.gif$/i.test(file.name);
+    if(isGif){
+      if(file.size>MAX_IMG_BYTES){
+        reject(new Error("That GIF is "+Math.round(file.size/1024)+"KB — max is 260KB so it fits. Try a smaller/shorter GIF!"));
+        return;
+      }
+      const r=new FileReader();
+      r.onload=()=>resolve(r.result);
+      r.onerror=()=>reject(new Error("Couldn't read that file."));
+      r.readAsDataURL(file);
+      return;
+    }
+    if(!file.type.startsWith("image/")){reject(new Error("That's not an image file."));return;}
+    const url=URL.createObjectURL(file);
+    const img=new Image();
+    img.onload=()=>{
+      URL.revokeObjectURL(url);
+      let maxDim=720, quality=0.85, out=null;
+      for(let attempt=0;attempt<8;attempt++){
+        const scale=Math.min(1,maxDim/Math.max(img.width,img.height));
+        const w=Math.max(1,Math.round(img.width*scale)), h=Math.max(1,Math.round(img.height*scale));
+        const cv=document.createElement("canvas"); cv.width=w; cv.height=h;
+        const ctx=cv.getContext("2d");
+        ctx.fillStyle="#141d31"; ctx.fillRect(0,0,w,h);
+        ctx.drawImage(img,0,0,w,h);
+        out=cv.toDataURL("image/jpeg",quality);
+        if(out.length*0.75<=MAX_IMG_BYTES)break;
+        quality-=0.15; maxDim=Math.round(maxDim*0.75);
+        if(quality<0.3)quality=0.3;
+      }
+      if(out&&out.length*0.75<=MAX_IMG_BYTES*1.05)resolve(out);
+      else reject(new Error("That image is too big even after shrinking. Try another one."));
+    };
+    img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error("Couldn't load that image."));};
+    img.src=url;
+  });
+}
+async function saveProfile(){
+  const btn=$("epSave"); btn.disabled=true; btn.textContent="Saving…";
+  const avatarUrl=$("epAvatarUrl").value.trim();
+  const bannerUrl=$("epBannerUrl").value.trim();
+  if(avatarUrl)editState.avatarImg=avatarUrl;
+  if(bannerUrl)editState.bannerImg=bannerUrl;
+  const profile={
+    displayName:$("epName").value.trim().slice(0,24)||myDoc.username,
+    bio:$("epBio").value.trim().slice(0,160),
+    avatarEmoji:editState.avatarEmoji,
+    avatarImg:editState.avatarImg||"",
+    bannerImg:editState.bannerImg||"",
+    bannerStyle:editState.bannerStyle,
+    accent:$("epAccent").value
+  };
+  try{
+    await db.collection("users").doc(me.uid).update({profile});
+    toast("✅ Profile saved!","good"); sfx.win();
+    closeModal();
+  }catch(e){
+    toast("Couldn't save — image might be too big","bad");
+    btn.disabled=false; btn.textContent="💾 Save Profile";
+  }
+}
+
+/* ---------------- founding companies ---------------- */
+async function foundCompany(){
+  if(!myDoc)return;
+  if(myDoc.banned&&!isOwner()){toast("🚫 Banned accounts can't found companies","bad");return;}
+  const name=$("fcName").value.trim();
+  const ticker=$("fcTicker").value.trim().toUpperCase();
+  const emoji=$("fcEmoji").value.trim()||"🏢";
+  const color=$("fcColor").value;
+  const pitch=$("fcPitch").value.trim();
+  const price=parseFloat($("fcPrice").value);
+  const totalShares=Math.floor(parseFloat($("fcShares").value)||0);
+  if(name.length<2){toast("Give your company a name","bad");return;}
+  if(!/^[A-Z]{2,5}$/.test(ticker)){toast("Ticker must be 2–5 letters (A–Z)","bad");return;}
+  if(BUILTIN_MAP[ticker]){toast("That ticker is taken by a built-in company","bad");return;}
+  if(!(price>=0.1&&price<=1000)){toast("Starting price must be $0.10 – $1,000","bad");return;}
+  if(!(totalShares>=100&&totalShares<=1000000)){toast("Total shares must be 100 – 1,000,000","bad");return;}
+  if((myDoc.cash||0)<LIST_FEE){toast("💸 You need $1,000 cash for the listing fee","bad");sfx.bad();return;}
+  const btn=$("fcBtn"); btn.disabled=true; btn.textContent="Launching…";
+  try{
+    const ref=db.collection("companies").doc(ticker);
+    const existing=await ref.get();
+    if(existing.exists&&!existing.data().builtin){
+      toast("Ticker "+ticker+" is already taken!","bad");
+      btn.disabled=false;btn.textContent="🏁 Launch Company ($1,000)";return;
+    }
+    const founderShares=Math.floor(totalShares*0.4);
+    const floatShares=totalShares-founderShares;
+    const batch=db.batch();
+    batch.update(db.collection("users").doc(me.uid),{
+      cash:firebase.firestore.FieldValue.increment(-LIST_FEE)
+    });
+    batch.set(ref,{
+      name,ticker,emoji,color,pitch,founderUid:me.uid,founderName:myDoc.username,
+      totalShares,floatShares,basePrice:price,pressure:0,pressureTs:now(),
+      createdAt:now(),upgrades:{}
+    });
+    const prev=myHoldings[ticker]||{shares:0,avgCost:0,shortShares:0,shortAvg:0};
+    batch.set(db.collection("holdings").doc(me.uid+"_"+ticker),{
+      uid:me.uid,ticker,
+      shares:(prev.shares||0)+founderShares,avgCost:price,
+      shortShares:prev.shortShares||0,shortAvg:prev.shortAvg||0
+    });
+    await batch.commit();
+    toast("🚀 "+name+" ("+ticker+") is LIVE on the market!","good");
+    sfx.win();
+    grantAchievement("founder");
+    $("fcName").value="";$("fcTicker").value="";$("fcPitch").value="";
+    setTimeout(()=>openCompany(ticker),600);
+  }catch(e){
+    toast("Couldn't launch company — try again","bad");
+  }finally{
+    btn.disabled=false;btn.textContent="🏁 Launch Company ($1,000)";
+  }
+}
+function renderPlayerCompanies(){
+  const box=$("playerCompanies"); if(!box)return;
+  const tickers=Object.keys(companyDocs).filter(t=>!companyDocs[t].builtin&&!BUILTIN_MAP[t])
+    .sort((a,b)=>marketCap(b)-marketCap(a));
+  box.innerHTML=tickers.length?tickers.map(companyRowHTML).join("")
+    :'<div class="empty"><span class="e">🏢</span>No player companies yet.<br>Found the first one above! 🚀</div>';
+}
+function renderMyCompanies(){
+  const box=$("myCompaniesBox"); if(!box||!me)return;
+  const mine=Object.keys(companyDocs).filter(t=>!companyDocs[t].builtin&&companyDocs[t].founderUid===me.uid);
+  if(!mine.length){box.innerHTML="";return;}
+  box.innerHTML='<div class="section-title">👑 Your Companies</div>'+mine.map(companyRowHTML).join("")
+    +'<div class="tiny muted mb12">Tap your company to buy upgrades that boost its price.</div>';
+}
+
+/* ---------------- founder upgrades ---------------- */
+const UPGRADES=[
+  {id:"marketing",e:"📣",n:"Marketing Hype",d:"+18% price pressure right now (decays over ~30 min)",cost:l=>500*(l+1),max:99},
+  {id:"growth",e:"🌱",n:"Growth Engine",d:"+5% base price forever, per level",cost:l=>2000*(l+1),max:10},
+  {id:"expansion",e:"🏭",n:"Expansion",d:"Issue 25% more public shares for people to buy",cost:l=>1500*(l+1),max:99}
+];
+function renderUpgradeBox(){
+  const box=$("upgradeBox"); if(!box||!currentTicker)return;
+  const d=companyDocs[currentTicker];
+  if(!d||d.builtin||!me||d.founderUid!==me.uid){box.innerHTML="";return;}
+  const ups=d.upgrades||{};
+  box.innerHTML='<div class="section-title">⬆️ Founder Upgrades</div>'
+    +UPGRADES.map(u=>{
+      const lvl=ups[u.id]||0, cost=u.cost(lvl), maxed=lvl>=u.max;
+      return '<div class="card mb8"><div class="row-flex">'
+        +'<div style="font-size:30px;flex:none">'+u.e+'</div>'
+        +'<div style="flex:1"><b>'+u.n+'</b> <span class="badge">Lv '+lvl+'</span>'
+        +'<div class="small muted">'+u.d+'</div></div>'
+        +'<button class="btn btn-primary btn-sm" style="flex:none" '+(maxed?"disabled":"")+' onclick="buyUpgrade(\''+u.id+'\')">'
+        +(maxed?"MAX":fmt$(cost))+'</button></div></div>';
+    }).join("");
+}
+async function buyUpgrade(id){
+  const ticker=currentTicker, d=companyDocs[ticker];
+  if(!d||d.founderUid!==me.uid)return;
+  const u=UPGRADES.find(x=>x.id===id);
+  const lvl=(d.upgrades||{})[id]||0;
+  if(lvl>=u.max){toast("Already max level","bad");return;}
+  const cost=u.cost(lvl);
+  if((myDoc.cash||0)<cost){toast("💸 Need "+fmtFull(cost)+" cash","bad");sfx.bad();return;}
+  const updates={};
+  updates["upgrades."+id]=lvl+1;
+  if(id==="marketing"){
+    updates.pressure=clamp(pressureEff(ticker,now())+0.18,-0.8,2);
+    updates.pressureTs=now();
+  }
+  if(id==="expansion"){
+    const added=Math.max(10,Math.round((d.floatShares||0)*0.25));
+    updates.floatShares=(d.floatShares||0)+added;
+    updates.totalShares=(d.totalShares||0)+added;
+  }
+  try{
+    const batch=db.batch();
+    batch.update(db.collection("users").doc(me.uid),{
+      cash:firebase.firestore.FieldValue.increment(-cost)
+    });
+    batch.update(db.collection("companies").doc(ticker),updates);
+    await batch.commit();
+    toast(u.e+" "+u.n+" upgraded to Lv "+(lvl+1)+"!","good");
+    sfx.win();
+    setTimeout(renderUpgradeBox,400);
+  }catch(e){toast("Upgrade failed — try again","bad");}
+}
+
+/* ---------------- chat ---------------- */
+function renderChat(scrollBottom){
+  const box=$("chatList"); if(!box)return;
+  if(!chatMsgs.length){
+    box.innerHTML='<div class="empty"><span class="e">💬</span>No messages yet. Say something!</div>';
+    return;
+  }
+  box.innerHTML=chatMsgs.map(m=>{
+    const mine=me&&m.uid===me.uid;
+    const isOwn=ownerInfo&&ownerInfo.uid===m.uid;
+    const u=userCache[m.uid];
+    return '<div class="chat-msg'+(mine?" mine":"")+'">'
+      +'<div onclick="openPlayer(\''+esc(m.uid)+'\')" style="cursor:pointer">'+avatarHTML(u,"sm")+'</div>'
+      +'<div class="chat-bubble"><div class="chat-name" onclick="openPlayer(\''+esc(m.uid)+'\')">'
+      +esc(m.username)+(isOwn?' 👑':"")+'</div>'
+      +'<div class="chat-text">'+esc(m.text)+'</div>'
+      +'<div class="chat-time">'+timeAgo(m.ts)+'</div></div></div>';
+  }).join("");
+  if(scrollBottom||currentView==="chat"){
+    window.scrollTo({top:document.body.scrollHeight});
+  }
+}
+async function sendChat(){
+  const input=$("chatInput");
+  const text=input.value.trim();
+  if(!text)return;
+  if(myDoc&&myDoc.banned&&!isOwner()){toast("🚫 Banned accounts can't chat","bad");return;}
+  input.value="";
+  try{
+    await db.collection("chat").add({uid:me.uid,username:myDoc.username,text:text.slice(0,240),ts:now()});
+    blip(740,.08,"sine",.05);
+  }catch(e){toast("Message didn't send","bad");input.value=text;}
+}
+
+/* ---------------- owner panel ---------------- */
+function updateOwnerMenu(){
+  const box=$("ownerMenuBox"); if(!box)return;
+  box.innerHTML=isOwner()
+    ?'<button class="menu-row" style="border-color:var(--gold)" onclick="openOwner()">👑 Owner Panel <span class="arr">›</span></button>'
+    :"";
+}
+async function openOwner(){
+  if(!isOwner())return;
+  showView("owner");
+  $("ownerPanel").innerHTML='<div class="empty">Loading players…</div>';
+  await refreshLeaderboardData();
+  renderOwnerPanel();
+}
+function renderOwnerPanel(){
+  const box=$("ownerPanel"); if(!box)return;
+  const ann=(ownerInfo&&ownerInfo.announcement)||"";
+  const players=allUsers.slice().sort((a,b)=>userNetWorth(b,allHoldings)-userNetWorth(a,allHoldings));
+  const sel=allUsers.find(u=>u.uid===ownerSelUid);
+  const playerCos=Object.keys(companyDocs).filter(t=>!companyDocs[t].builtin&&!BUILTIN_MAP[t]);
+  box.innerHTML=
+    '<div class="card mb12"><b>📣 Announcement banner</b>'
+    +'<div class="small muted mb8">Shown to every player at the top of the game.</div>'
+    +'<input id="ownAnn" maxlength="140" placeholder="Type an announcement…" value="'+esc(ann)+'">'
+    +'<div class="row-flex mt8"><button class="btn btn-primary" onclick="ownerAnnouncement(true)">Post</button>'
+    +'<button class="btn btn-ghost" onclick="ownerAnnouncement(false)">Clear</button></div></div>'
+
+    +'<div class="section-title">👥 Players ('+players.length+')</div>'
+    +'<input id="ownSearch" placeholder="🔍 Search players…" oninput="renderOwnerPanel()" class="mb12" value="'+esc(($("ownSearch")||{}).value||"")+'">'
+    +players.filter(u=>{
+        const q=(($("ownSearch")||{}).value||"").toLowerCase();
+        return !q||(u.username||"").toLowerCase().includes(q);
+      }).map(u=>{
+        const isOwn=ownerInfo&&ownerInfo.uid===u.uid;
+        return '<div class="owner-user'+(ownerSelUid===u.uid?" sel":"")+'" onclick="ownerSelUid=\''+u.uid+'\';renderOwnerPanel()">'
+          +avatarHTML(u,"sm")
+          +'<div style="flex:1;min-width:0"><b>'+esc((u.profile&&u.profile.displayName)||u.username)+'</b>'+(isOwn?" 👑":"")
+          +(u.banned?' <span class="badge">BANNED</span>':"")
+          +'<div class="tiny muted">@'+esc(u.username)+' · cash '+fmt$(u.cash||0)+' · worth '+fmt$(userNetWorth(u,allHoldings))+'</div></div>'
+          +'</div>';
+      }).join("")
+
+    +(sel?
+      '<div class="card mt12" style="border-color:var(--gold)"><b>Selected: '+esc(sel.username)+'</b>'
+      +'<label>Cash amount ($)</label><input id="ownAmt" type="number" min="1" step="1" value="1000">'
+      +'<div class="row-flex mt8">'
+      +'<button class="btn btn-green" onclick="ownerGiveCash(1)">💵 Give Cash</button>'
+      +'<button class="btn btn-red" onclick="ownerGiveCash(-1)">💸 Take Cash</button></div>'
+      +'<div class="row-flex mt8">'
+      +(ownerInfo&&ownerInfo.uid===sel.uid
+        ?'<button class="btn btn-ghost" disabled>👑 Owner can\'t be banned</button>'
+        :'<button class="btn '+(sel.banned?"btn-green":"btn-red")+'" onclick="ownerBanToggle()">'+(sel.banned?"✅ Unban":"🚫 Ban")+'</button>')
+      +'<button class="btn btn-ghost" onclick="ownerReset()">♻️ Reset Account</button></div>'
+      +'<div class="tiny muted mt8">Reset = cash back to $10,000, all holdings cleared.</div></div>'
+      :'<div class="small muted center mt12">Tap a player to manage them.</div>')
+
+    +'<div class="section-title">🏢 Player Companies ('+playerCos.length+')</div>'
+    +(playerCos.length?playerCos.map(t=>{
+        const d=companyDocs[t];
+        return '<div class="owner-user" style="cursor:default">'
+          +'<div class="logo-badge" style="width:38px;height:38px;font-size:20px;background:linear-gradient(135deg,'+esc(d.color||"#f59e0b")+',#11182788)">'+esc(d.emoji||"🏢")+'</div>'
+          +'<div style="flex:1;min-width:0"><b>'+esc(d.name)+'</b> <span class="muted small">'+t+'</span>'
+          +'<div class="tiny muted">by '+esc(d.founderName||"?")+' · cap '+fmt$(marketCap(t))+'</div></div>'
+          +'<button class="btn btn-red btn-sm" style="flex:none" onclick="ownerDeleteCompany(\''+t+'\')">Delete</button></div>';
+      }).join("")
+      :'<div class="small muted">No player companies yet.</div>');
+}
+async function ownerAnnouncement(post){
+  const text=post?$("ownAnn").value.trim():"";
+  try{
+    await db.collection("meta").doc("owner").update({announcement:text,announcementTs:now()});
+    toast(post?"📣 Announcement posted!":"Announcement cleared","good");
+  }catch(e){toast("Couldn't update announcement","bad");}
+}
+async function ownerGiveCash(sign){
+  const amt=Math.floor(parseFloat($("ownAmt").value)||0);
+  if(!ownerSelUid||amt<1){toast("Pick a player + amount","bad");return;}
+  try{
+    await db.collection("users").doc(ownerSelUid).update({
+      cash:firebase.firestore.FieldValue.increment(sign*amt)
+    });
+    toast((sign>0?"💵 Gave ":"💸 Took ")+fmtFull(amt),"good"); sfx.win();
+    await refreshLeaderboardData(); renderOwnerPanel();
+  }catch(e){toast("Couldn't update their cash","bad");}
+}
+async function ownerBanToggle(){
+  const sel=allUsers.find(u=>u.uid===ownerSelUid);
+  if(!sel)return;
+  if(ownerInfo&&ownerInfo.uid===sel.uid){toast("👑 The Owner can never be banned","bad");return;}
+  try{
+    await db.collection("users").doc(sel.uid).update({banned:!sel.banned});
+    toast(sel.banned?"✅ Unbanned "+sel.username:"🚫 Banned "+sel.username,"gold");
+    await refreshLeaderboardData(); renderOwnerPanel();
+  }catch(e){toast("Couldn't change ban status","bad");}
+}
+async function ownerReset(){
+  const sel=allUsers.find(u=>u.uid===ownerSelUid);
+  if(!sel)return;
+  openModal('<div class="center"><div style="font-size:48px">♻️</div>'
+    +'<h2 style="font-weight:900;margin:8px 0">Reset '+esc(sel.username)+'?</h2>'
+    +'<p class="muted">Cash back to $10,000. All their shares and shorts get wiped.</p>'
+    +'<button class="btn btn-red btn-block mt16" onclick="ownerResetConfirm()">Yes, Reset Them</button>'
+    +'<button class="btn btn-ghost btn-block mt8" onclick="closeModal()">Cancel</button></div>');
+}
+async function ownerResetConfirm(){
+  const sel=allUsers.find(u=>u.uid===ownerSelUid);
+  if(!sel)return;
+  closeModal();
+  try{
+    const hs=await db.collection("holdings").where("uid","==",sel.uid).get();
+    const batch=db.batch();
+    hs.forEach(d=>batch.update(d.ref,{shares:0,avgCost:0,shortShares:0,shortAvg:0}));
+    batch.update(db.collection("users").doc(sel.uid),{
+      cash:START_CASH,limitOrders:[],netWorthHistory:[{t:now(),v:START_CASH}]
+    });
+    await batch.commit();
+    toast("♻️ "+sel.username+" reset to $10,000","good");
+    await refreshLeaderboardData(); renderOwnerPanel();
+  }catch(e){toast("Reset failed","bad");}
+}
+async function ownerDeleteCompany(ticker){
+  const d=companyDocs[ticker];
+  openModal('<div class="center"><div style="font-size:48px">🗑️</div>'
+    +'<h2 style="font-weight:900;margin:8px 0">Delete '+esc(d?d.name:ticker)+'?</h2>'
+    +'<p class="muted">'+ticker+' gets removed from the market. Anyone holding its shares loses them.</p>'
+    +'<button class="btn btn-red btn-block mt16" onclick="ownerDeleteConfirm(\''+ticker+'\')">Yes, Delete It</button>'
+    +'<button class="btn btn-ghost btn-block mt8" onclick="closeModal()">Cancel</button></div>');
+}
+async function ownerDeleteConfirm(ticker){
+  closeModal();
+  try{
+    await db.collection("companies").doc(ticker).delete();
+    toast("🗑️ "+ticker+" deleted","gold");
+    setTimeout(renderOwnerPanel,400);
+  }catch(e){toast("Couldn't delete company","bad");}
+}
+
+/* ---------------- update log ---------------- */
+function renderUpdateLog(){
+  $("updateLog").innerHTML=
+    '<div class="log-ver">🚀 v2.0 — The Big Update</div><ul class="log-list">'
+    +'<li>🖼️ <b>Upload images &amp; GIFs</b> for your banner and profile pic (or paste a URL)</li>'
+    +'<li>👑 <b>Owner title + Owner Panel</b> — first account ever is Owner forever</li>'
+    +'<li>📰 <b>Market news events</b> that pump and crash prices, with a live ticker</li>'
+    +'<li>📊 <b>Price charts</b> with 1H / 1D / 1W views</li>'
+    +'<li>⭐ <b>Watchlist</b> — star companies to track them</li>'
+    +'<li>🔔 <b>Price alerts</b> that ping you when a stock crosses your price</li>'
+    +'<li>💸 <b>Dividends</b> — companies pay you 0.5% every 6 hours</li>'
+    +'<li>🎁 <b>Daily login bonus</b> with streak rewards</li>'
+    +'<li>🏆 <b>12 achievements</b> to unlock and show off</li>'
+    +'<li>🧾 <b>Trade history</b> for you + a live global feed</li>'
+    +'<li>🐋 <b>Top shareholders</b> on every company page</li>'
+    +'<li>🎯 <b>Limit orders</b> that auto-trade at your price</li>'
+    +'<li>🟣 <b>Short selling</b> — bet on prices dropping</li>'
+    +'<li>💬 <b>Global chat</b> with every player</li>'
+    +'<li>🔍 <b>Player search</b> on the leaderboard</li>'
+    +'<li>📈 <b>Net-worth history graph</b> on profiles</li>'
+    +'<li>🔥 <b>Trending tab</b> — top gainers, losers, biggest caps</li>'
+    +'<li>⬆️ <b>Founder upgrades</b> — marketing, growth, expansion</li>'
+    +'<li>🔊 <b>Sound effects</b> + 🌙 <b>dark/light theme</b> toggles</li>'
+    +'<li>📜 This update log!</li>'
+    +'</ul>'
+    +'<div class="log-ver">📈 v1.0 — Launch</div><ul class="log-list">'
+    +'<li>Username + password accounts, $10,000 starting cash</li>'
+    +'<li>10 fictional companies with live-moving prices</li>'
+    +'<li>Buy &amp; sell anytime — pull in, pull out</li>'
+    +'<li>Found your own company, keep 40% as founder</li>'
+    +'<li>Custom profiles with animated banners</li>'
+    +'<li>Multiplayer net-worth leaderboard</li>'
+    +'</ul>';
+}
+
+/* ---------------- settings ---------------- */
+function syncSwitches(){
+  $("soundSwitch").classList.toggle("on",soundOn);
+  $("themeSwitch").classList.toggle("on",document.documentElement.dataset.theme!=="light");
+}
+function toggleSound(){
+  soundOn=!soundOn;
+  localStorage.setItem("sk_sound",soundOn?"1":"0");
+  syncSwitches();
+  if(soundOn)sfx.win();
+  toast(soundOn?"🔊 Sound on":"🔇 Sound off");
+}
+function toggleTheme(){
+  const next=document.documentElement.dataset.theme==="light"?"dark":"light";
+  document.documentElement.dataset.theme=next;
+  localStorage.setItem("sk_theme",next);
+  syncSwitches();
+  if(currentView==="company")drawCompanyChart();
+}
+
+/* ---------------- boot ---------------- */
+(function boot(){
+  const theme=localStorage.getItem("sk_theme");
+  if(theme)document.documentElement.dataset.theme=theme;
+  syncSwitches();
+  renderUpdateLog();
+  initFirebase();
+})();
+</script>
+</body>
+</html>
