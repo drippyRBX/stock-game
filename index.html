@@ -613,7 +613,9 @@ function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;",
 function fmt$(v){
   const neg=v<0; v=Math.abs(v);
   let s;
-  if(v>=1e9)s=(v/1e9).toFixed(2)+"B";
+  if(v>=1e15)s=(v/1e15).toFixed(2)+"Q";
+  else if(v>=1e12)s=(v/1e12).toFixed(2)+"T";
+  else if(v>=1e9)s=(v/1e9).toFixed(2)+"B";
   else if(v>=1e6)s=(v/1e6).toFixed(2)+"M";
   else if(v>=1e4)s=(v/1e3).toFixed(1)+"K";
   else s=v.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -622,6 +624,8 @@ function fmt$(v){
 function fmtFull(v){const neg=v<0;return (neg?"-$":"$")+Math.abs(v).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});}
 function fmtNum(v){
   v=Math.abs(v);
+  if(v>=1e15)return (v/1e15).toFixed(2)+"Q";
+  if(v>=1e12)return (v/1e12).toFixed(2)+"T";
   if(v>=1e9)return (v/1e9).toFixed(2)+"B";
   if(v>=1e6)return (v/1e6).toFixed(2)+"M";
   if(v>=1e3)return (v/1e3).toFixed(1)+"K";
