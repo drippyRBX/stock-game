@@ -21,6 +21,37 @@ html[data-theme="light"]{
   --text:#0f1c33; --muted:#5b6b8c; --border:#d5e0f2;
   --shadow:0 8px 24px rgba(30,50,100,.14);
 }
+html[data-theme="purple"]{
+  --bg:#120e24; --bg2:#1a1338; --card:#1e1740; --card2:#2a2160; --input:#160f30;
+  --text:#f1eaff; --muted:#a99fd6; --border:#372a6b;
+  --accent:#c084fc; --accent2:#a855f7; --gold:#fbbf24;
+  --shadow:0 8px 28px rgba(0,0,0,.5);
+}
+html[data-theme="emerald"]{
+  --bg:#071710; --bg2:#0a2117; --card:#0d2b1d; --card2:#123a27; --input:#081a11;
+  --text:#eafff3; --muted:#8fc7a5; --border:#1d4d33;
+  --accent:#34d399; --accent2:#10b981; --gold:#fbbf24;
+  --shadow:0 8px 28px rgba(0,0,0,.5);
+}
+html[data-theme="sunset"]{
+  --bg:#1d0e08; --bg2:#2a130a; --card:#331a0e; --card2:#452413; --input:#230f06;
+  --text:#fff1e6; --muted:#d8a583; --border:#5a3018;
+  --accent:#fb923c; --accent2:#f97316; --gold:#fde047;
+  --shadow:0 8px 28px rgba(0,0,0,.5);
+}
+html[data-theme="ocean"]{
+  --bg:#071522; --bg2:#0a1f31; --card:#0d2a42; --card2:#12395a; --input:#081826;
+  --text:#e8f6ff; --muted:#8fb8d4; --border:#1d4a6b;
+  --accent:#38bdf8; --accent2:#0ea5e9; --gold:#fbbf24;
+  --shadow:0 8px 28px rgba(0,0,0,.5);
+}
+.theme-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.theme-swatch{border:1.5px solid var(--border);background:var(--card);color:var(--text);border-radius:12px;padding:11px 6px;font-size:13px;font-weight:700}
+.theme-swatch.on{border-color:var(--accent);box-shadow:0 0 0 2px rgba(245,158,11,.35)}
+.xp-bar{height:10px;border-radius:999px;background:var(--card2);overflow:hidden;margin-top:6px}
+.xp-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--gold),var(--accent2))}
+.cal-day{font-weight:800;margin:18px 0 8px}
+.cal-ev{display:flex;gap:10px;align-items:flex-start;background:var(--card);border:1.5px solid var(--border);border-radius:12px;padding:10px 12px;margin-bottom:8px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0}
 body{
@@ -382,6 +413,7 @@ input[type="file"]{padding:9px}
         <button data-seg="trend" onclick="marketSeg('trend')">🔥 Trending</button>
         <button data-seg="news" onclick="marketSeg('news')">📰 News</button>
       </div>
+      <button class="btn btn-ghost btn-block mb12" onclick="showView('events')">📅 Market Events Calendar — see crashes, earnings &amp; splits coming</button>
       <div id="marketMain">
         <div class="scroll-x mb8" id="sectorChips"></div>
         <div id="fgBox"></div>
@@ -402,6 +434,7 @@ input[type="file"]{padding:9px}
       <div id="dailyBox"></div>
       <div id="dividendBox"></div>
       <div id="recapBox"></div>
+      <div id="loanBox"></div>
       <div class="pf-head">
         <div class="stat-cell"><div class="k">Net Worth</div><div class="v gold" id="pfWorth">$0</div></div>
         <div class="stat-cell"><div class="k">Cash</div><div class="v" id="pfCash">$0</div></div>
@@ -434,7 +467,7 @@ input[type="file"]{padding:9px}
       <div id="myCompaniesBox"></div>
       <div class="section-title">🚀 Found Your Own Company</div>
       <div class="card">
-        <div class="small muted">List your company on the market for a <b class="gold">$1,000 fee</b>. You keep <b>40%</b> as founder, the other <b>60%</b> floats for everyone to trade. If your price moons, so does your net worth.</div>
+        <div class="small muted">List your company on the market for a <b class="gold" id="fcFee">$1,000 fee</b>. You keep <b>40%</b> as founder, the other <b>60%</b> floats for everyone to trade. If your price moons, so does your net worth. <span id="fcFeeNote"></span></div>
         <label>Company name</label>
         <input id="fcName" maxlength="32" placeholder="e.g. Pig Rocket Industries">
         <div class="row-flex">
@@ -444,10 +477,11 @@ input[type="file"]{padding:9px}
         </div>
         <label>Pitch (why should people invest?)</label>
         <input id="fcPitch" maxlength="120" placeholder="We're putting pigs on the moon. Literally.">
-        <div class="row-flex">
+        <div class="row-flex mt8">
           <div><label>Starting price ($)</label><input id="fcPrice" type="number" min="0.1" max="1000" step="0.1" value="10"></div>
           <div><label>Total shares</label><input id="fcShares" type="number" min="100" max="1000000" step="100" value="10000"></div>
         </div>
+        <label class="mt8" style="display:flex;align-items:center;gap:8px;text-transform:none;letter-spacing:0;font-size:14px;color:var(--text)"><input type="checkbox" id="fcAuction" style="width:auto"> 🎰 Auction IPO — sell the public float to the highest bidders for 60 minutes instead of listing instantly</label>
         <button class="btn btn-primary btn-block mt16" id="fcBtn" onclick="foundCompany()">🏁 Launch Company ($1,000)</button>
       </div>
       <div class="section-title">👥 Player Companies</div>
@@ -457,6 +491,8 @@ input[type="file"]{padding:9px}
     <!-- ===== RANKS ===== -->
     <section class="view" id="view-ranks">
       <div class="view-title">🏆 Leaderboard</div>
+      <div id="botCardBox"></div>
+      <div id="tourneyBox"></div>
       <div id="seasonBox"></div>
       <input id="playerSearch" placeholder="🔍 Search players…" oninput="renderRanks()" class="mb12">
       <div id="rankList"></div>
@@ -472,17 +508,33 @@ input[type="file"]{padding:9px}
       </div>
     </section>
 
+    <!-- ===== EVENTS CALENDAR ===== -->
+    <section class="view" id="view-events">
+      <button class="back-btn" onclick="goBack()">‹ Back</button>
+      <div class="view-title">📅 Market Events Calendar</div>
+      <div class="small muted">Crashes, booms, earnings and splits for the next 7 days — straight from the same market schedule that moves the prices.</div>
+      <div id="eventsCal"></div>
+    </section>
+
     <!-- ===== PROFILE (own) ===== -->
     <section class="view" id="view-profile">
       <div id="ownProfile"></div>
       <div class="section-title">⚙️ Settings</div>
       <div class="switch-row">🔊 Sound effects <div class="switch" id="soundSwitch" onclick="toggleSound()"></div></div>
-      <div class="switch-row">🌙 Dark theme <div class="switch" id="themeSwitch" onclick="toggleTheme()"></div></div>
+      <div class="section-title">🎨 Theme</div>
+      <div class="theme-grid" id="themePicker">
+        <button class="theme-swatch" data-th="dark" onclick="setTheme('dark')">🌙 Dark</button>
+        <button class="theme-swatch" data-th="light" onclick="setTheme('light')">☀️ Light</button>
+        <button class="theme-swatch" data-th="purple" onclick="setTheme('purple')">💜 Midnight Purple</button>
+        <button class="theme-swatch" data-th="emerald" onclick="setTheme('emerald')">💚 Emerald</button>
+        <button class="theme-swatch" data-th="sunset" onclick="setTheme('sunset')">🧡 Sunset Orange</button>
+        <button class="theme-swatch" data-th="ocean" onclick="setTheme('ocean')">💙 Ocean Blue</button>
+      </div>
       <button class="menu-row" onclick="openEditProfile()">✏️ Edit Profile <span class="arr">›</span></button>
       <button class="menu-row" onclick="openGiftCash()">💵 Gift Cash to a Player <span class="arr">›</span></button>
       <button class="menu-row" onclick="openGiftShares()">🎁 Gift Shares to a Player <span class="arr">›</span></button>
       <div id="referralBox"></div>
-      <button class="menu-row" onclick="showView('log')">📜 Update Log <span class="badge">v3.1</span><span class="arr">›</span></button>
+      <button class="menu-row" onclick="showView('log')">📜 Update Log <span class="badge">v3.2</span><span class="arr">›</span></button>
       <div id="ownerMenuBox"></div>
       <button class="btn btn-ghost btn-block mt8" onclick="doLogout()">Log Out</button>
     </section>
@@ -656,6 +708,10 @@ let eyeState={sharingan:false,sixeyes:false,byakugan:false,rinnegan:false,mangek
 try{Object.assign(eyeState,JSON.parse(localStorage.getItem("sk_eyes")||"{}"));}catch(e){}
 let mangekyoCache={t:0,picks:null};
 const START_CASH=10000, LIST_FEE=1000;
+const TRADE_TYPES=["buy","sell","short","cover","gift_cash","gift_shares","ipo"];
+let flagList=[];
+let acqOffers=[];
+let acqWarned=new Set();
 
 function isOwner(){return !!(me&&ownerInfo&&ownerInfo.uid===me.uid);}
 function isAdmin(){return !!(myDoc&&myDoc.isAdmin);}
@@ -674,7 +730,8 @@ function companyDef(ticker){
   return {ticker,name:d.name,emoji:d.emoji||"🏢",color:d.color||"#f59e0b",sector:"Player",
           base:(d.basePrice||10)*(1+0.05*growth),vol:.6,totalShares:d.totalShares||0,
           floatShares:d.floatShares||0,pitch:d.pitch||"",builtin:false,
-          founderUid:d.founderUid,founderName:d.founderName,seed:hashStr(ticker)};
+          founderUid:d.founderUid,founderName:d.founderName,seed:hashStr(ticker),
+          auction:d.auction||null,createdAt:d.createdAt||0};
 }
 function allTickers(){
   const list=BUILTINS.map(c=>c.ticker);
@@ -706,7 +763,7 @@ function getPrice(ticker,t){
   t=t||now();
   const def=companyDef(ticker);
   if(!def)return 0;
-  return Math.max(0.01,simPrice(def,t)*(1+clamp(pressureEff(ticker,t),-0.6,1.5)));
+  return Math.max(0.01,simPrice(def,t)*(1+clamp(pressureEff(ticker,t),-0.9,6)));
 }
 function priceChange(ticker,msAgo){
   const t=now(), p=getPrice(ticker,t), old=getPrice(ticker,t-msAgo);
@@ -815,7 +872,7 @@ function holdingsValue(holdingsMap){
 }
 function myNetWorth(){
   if(!myDoc)return 0;
-  return (myDoc.cash||0)+holdingsValue(myHoldings);
+  return (myDoc.cash||0)+holdingsValue(myHoldings)-((myDoc.loan&&myDoc.loan.owed)||0);
 }
 function userNetWorth(u,holdingsArr){
   let v=u.cash||0;
@@ -824,7 +881,7 @@ function userNetWorth(u,holdingsArr){
     const p=getPrice(h.ticker);
     v+=(h.shares||0)*p-(h.shortShares||0)*p;
   });
-  return v;
+  return v-((u.loan&&u.loan.owed)||0);
 }
 
 /* ---------------- sound ---------------- */
@@ -914,7 +971,7 @@ async function doRegister(ev){
       profile:{displayName:username,bio:"",avatarEmoji:"😎",avatarImg:"",bannerImg:"",bannerStyle:"bs1",accent:"#f59e0b"},
       achievements:[],watchlist:[],alerts:[],limitOrders:[],stopOrders:[],tpOrders:[],dca:null,following:[],missionsClaimed:{},guess:null,referredBy:refBonus?refBonus.code:"",claimedGifts:[],
       netWorthHistory:[{t,v:START_CASH}],title:"",
-      tradesCount:0,lastDividendClaim:Math.floor(t/(6*3600e3))
+      tradesCount:0,lastDividendClaim:Math.floor(t/(6*3600e3)),xp:0,mutedUntil:0
     };
     const batch=db.batch();
     batch.set(db.collection("users").doc(uid),userDoc);
@@ -994,7 +1051,7 @@ function startListeners(){
     $("app").style.display="block";
     renderHeader(); renderPortfolio(); renderOwnProfile(); renderDailyDividend();
     updateOwnerMenu(); updateEyeIndicator();
-    if(!bootExtrasDone){bootExtrasDone=true;setTimeout(()=>{claimGifts();checkGuess();applySplitsToMyHoldings();},1200);}
+    if(!bootExtrasDone){bootExtrasDone=true;setTimeout(()=>{claimGifts();checkGuess();applySplitsToMyHoldings();claimAcquisitions();},1200);}
   },err=>console.warn("user listener",err)));
 
   unsubs.push(db.collection("holdings").where("uid","==",uid).onSnapshot(snap=>{
@@ -1033,8 +1090,8 @@ function startListeners(){
   unsubs.push(db.collection("trades").where("uid","==",uid).onSnapshot(snap=>{
     const mine=[]; snap.forEach(d=>mine.push(d.data()));
     mine.sort((a,b)=>b.ts-a.ts);
-    myTradeHistory=mine;
-    renderMyTrades(mine.slice(0,30));
+    myTradeHistory=mine.filter(t=>TRADE_TYPES.includes(t.type));
+    renderMyTrades(myTradeHistory.slice(0,30));
     if(currentView==="profile")renderOwnProfile();
     if(currentView==="portfolio")renderRecap();
   },err=>console.warn("my trades listener",err)));
@@ -1048,7 +1105,7 @@ function startListeners(){
     updateMentionBadge();
   },err=>console.warn("chat listener",err)));
 
-  refreshLeaderboardData().then(()=>{maybeRolloverSeason();renderSeasonBox();});
+  refreshLeaderboardData().then(()=>{maybeRolloverSeason();maybeRolloverTourney();renderSeasonBox();});
   setTimeout(()=>{claimGifts();checkGuess();},1500);
   buildStaticUI();
   showView("market");
@@ -1065,11 +1122,12 @@ function showView(name){
   document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("on",b.dataset.nav===name));
   window.scrollTo({top:0});
   if(name==="chat"){$("chatDot").classList.remove("show");$("mentionBadge").classList.add("hidden");localStorage.setItem("sk_chatSeenTs",String(now()));chatSeenCount=chatMsgs.length;renderChat(true);}
-  if(name==="ranks"){refreshLeaderboardData().then(()=>{renderRanks();renderSeasonBox();maybeRolloverSeason();});}
+  if(name==="ranks"){refreshLeaderboardData().then(()=>{renderRanks();renderSeasonBox();maybeRolloverSeason();maybeRolloverTourney();});}
   if(name==="portfolio"){renderPortfolio();renderDailyDividend();}
   if(name==="profile")renderOwnProfile();
   if(name==="market"){renderTicker();renderMarketList();}
-  if(name==="companies"){renderPlayerCompanies();renderMyCompanies();}
+  if(name==="companies"){renderPlayerCompanies();renderMyCompanies();renderFoundFee();}
+  if(name==="events")renderEventsCalendar();
 }
 function goBack(){showView(prevView||"market");}
 
@@ -1117,7 +1175,7 @@ setInterval(()=>{
   renderMarketStatus();
   if(tickCount%5===0)renderMarketExtras();
   if(tickCount%15===0)checkAchievements();
-  if(tickCount%30===0){renderTicker();checkDCA();checkGuess();claimGifts();applySplitsToMyHoldings();}
+  if(tickCount%30===0){renderTicker();checkDCA();checkGuess();claimGifts();applySplitsToMyHoldings();checkLoanLate();claimAcquisitions();checkAntiCheat();}
 },2000);
 
 function tickPrices(){
@@ -1253,13 +1311,14 @@ function renderTrending(){
 }
 function renderFeed(){
   const box=$("tradeFeed"); if(!box)return;
-  if(!tradeFeed.length){box.innerHTML='<div class="empty">No trades yet. Be the first! 🚀</div>';return;}
-  box.innerHTML=tradeFeed.map(tr=>{
+  const items=tradeFeed.filter(tr=>TRADE_TYPES.includes(tr.type));
+  if(!items.length){box.innerHTML='<div class="empty">No trades yet. Be the first! 🚀</div>';return;}
+  box.innerHTML=items.map(tr=>{
     const value=(tr.shares||0)*(tr.price||0);
     const whale=value>=50000;
     const fires=tr.fires||[];
     const mineFired=me&&fires.includes(me.uid);
-    const verb={buy:"bought",sell:"sold",short:"shorted",cover:"covered",gift_cash:"gifted 💵",gift_shares:"gifted 🎁"}[tr.type]||tr.type;
+    const verb={buy:"bought",sell:"sold",short:"shorted",cover:"covered",gift_cash:"gifted 💵",gift_shares:"gifted 🎁",ipo:"won 🎰"}[tr.type]||tr.type;
     let mid="";
     if(tr.type==="gift_cash")mid=' <b>'+fmtFull(tr.amount||0)+'</b> to <b>'+esc(tr.toUsername||"")+'</b>';
     else if(tr.type==="gift_shares")mid=' <b>'+fmtNum(tr.shares)+' '+esc(tr.ticker)+'</b> to <b>'+esc(tr.toUsername||"")+'</b>';
@@ -1319,11 +1378,15 @@ function renderCompanyPage(){
     +'<div id="coNewsBox"></div>'
     +'<div id="insiderBox"></div>'
     +'<div id="upgradeBox"></div>'
+    +'<div id="acqBox"></div>'
+    +'<div id="auctionBox"></div>'
     +'<div class="section-title">🐋 Top Shareholders</div>'
     +'<div class="card" id="shareholders" style="padding:6px 14px"><div class="empty">Loading…</div></div>';
   renderCompanyHead();
   renderPositionBox();
   renderUpgradeBox();
+  renderAcquisitionBox();
+  renderAuctionBox();
   renderAnalyst(); renderCoNews(); renderInsider();
   updateTradePreview();
 }
@@ -1348,7 +1411,7 @@ function renderCompanyHead(){
     +'<div class="stat-cell"><div class="k">Trading Pressure</div><div class="v '+(pressureEff(ticker,now())>=0?"up":"down")+'">'+fmtPct(pressureEff(ticker,now())*100)+'</div></div>';
   drawCompanyChart();
 }
-function tickCompanyPage(){renderCompanyHead();renderPositionBox();updateTradePreview();}
+function tickCompanyPage(){renderCompanyHead();renderPositionBox();updateTradePreview();renderAuctionBox();}
 function drawCompanyChart(){
   const cv=$("coChart"); if(!cv||!currentTicker)return;
   const span=chartTF==="1H"?3600e3:chartTF==="1D"?24*3600e3:7*24*3600e3;
@@ -1527,8 +1590,11 @@ async function executeTrade(ticker,side,shares,quiet,copy){
   if(myDoc.banned&&!isOwner()){toast("🚫 Banned accounts can't trade","bad");throw new Error("banned");}
   const def=companyDef(ticker);
   if(!def){toast("Company not found","bad");throw new Error("no company");}
+  if(side==="buy"&&def.auction&&def.auction.active&&now()<def.auction.endsAt){toast("🎰 IPO auction is live — place a bid instead!","bad");throw new Error("auction");}
   const price=getPrice(ticker), total=shares*price;
   const h=Object.assign({uid:me.uid,ticker,shares:0,avgCost:0,shortShares:0,shortAvg:0},myHoldings[ticker]||{});
+  const entryCost=(side==="sell"?h.avgCost:(side==="cover"?h.shortAvg:0))||0;
+  const xpGain=10+(((side==="sell"&&price>entryCost)||(side==="cover"&&entryCost>price))?15:0);
   const cash=myDoc.cash||0;
   let cashDelta=0;
 
@@ -1562,13 +1628,23 @@ async function executeTrade(ticker,side,shares,quiet,copy){
   const batch=db.batch();
   batch.update(db.collection("users").doc(me.uid),{
     cash:firebase.firestore.FieldValue.increment(cashDelta),
-    tradesCount:firebase.firestore.FieldValue.increment(1)
+    tradesCount:firebase.firestore.FieldValue.increment(1),
+    xp:firebase.firestore.FieldValue.increment(xpGain)
   });
   batch.set(db.collection("holdings").doc(me.uid+"_"+ticker),h);
   batch.set(db.collection("trades").doc(),{
     uid:me.uid,username:myDoc.username,ticker,type:side,shares,price,ts:now(),copy:!!copy
   });
   await batch.commit();
+
+  /* XP + level-ups (100 XP per level) */
+  const oldXp=(myDoc.xp||0);
+  myDoc.xp=oldXp+xpGain;
+  const oldLvl=xpLevel(oldXp).level, newLvl=xpLevel(myDoc.xp).level;
+  if(newLvl>oldLvl){
+    toast("🎖️ LEVEL UP! You're now Lv "+newLvl+" — "+(newLvl===5?"dividends +1%!":newLvl===10?"listing fee now $500!":newLvl===20?"Lv 20 Elite badge unlocked!":"new perk unlocked!"),"good");
+    sfx.win();
+  }
 
   /* trading pressure pushes the price (best-effort) */
   try{
@@ -1773,7 +1849,8 @@ function dividendInfo(){
     const boost=(d&&d.upgrades&&d.upgrades.divboost)||0;
     base+=(myHoldings[t].shares||0)*getPrice(t)*(1+0.25*boost);
   });
-  return{owed:periods*0.005*base,periods,period};
+  const lvlBonus=xpLevel(myDoc.xp||0).level>=5?1.01:1; // Lv 5 perk: +1% dividends
+  return{owed:periods*0.005*base*lvlBonus,periods,period,lvlBonus};
 }
 async function claimDividends(){
   const info=dividendInfo();
@@ -1800,7 +1877,7 @@ function renderDailyDividend(){
   const info=dividendInfo();
   if(info.owed>=0.01){
     vBox.innerHTML='<div class="card mb12" style="border-color:var(--green)"><div class="row-flex">'
-      +'<div style="flex:1"><b>💸 Dividends due: '+fmtFull(info.owed)+'</b><div class="small muted">Your companies pay 0.5% every 6 hours ('+info.periods+' payout'+(info.periods>1?"s":"")+' waiting)</div></div>'
+      +'<div style="flex:1"><b>💸 Dividends due: '+fmtFull(info.owed)+'</b><div class="small muted">Your companies pay 0.5% every 6 hours ('+info.periods+' payout'+(info.periods>1?"s":"")+' waiting)'+(info.lvlBonus>1?" · 🎖️ Lv 5 bonus +1%":"")+'</div></div>'
       +'<button class="btn btn-green" style="flex:none" onclick="claimDividends()">Claim</button></div></div>';
   }else vBox.innerHTML="";
   $("pfDot").classList.toggle("show",dailyAvailable()||info.owed>=0.01);
@@ -1852,7 +1929,7 @@ function renderPortfolio(full){
         +'</div>';
     }).join("");
   }
-  renderLimitList(); renderAlertList(); renderStopTpList(); renderDCA(); renderMissions(); renderGuess(); renderRecap(); drawDonut();
+  renderLimitList(); renderAlertList(); renderStopTpList(); renderDCA(); renderMissions(); renderGuess(); renderRecap(); renderLoanBox(); drawDonut();
 }
 function renderLimitList(){
   const box=$("limitList"); if(!box||!myDoc)return;
@@ -1947,6 +2024,7 @@ async function refreshLeaderboardData(){
 }
 function renderRanks(){
   const box=$("rankList"); if(!box)return;
+  renderTourneyBox(); renderBotCard();
   if(!allUsers.length){box.innerHTML='<div class="empty"><span class="e">🏆</span>Loading players…</div>';return;}
   const q=($("playerSearch").value||"").toLowerCase();
   let rows=allUsers.map(u=>({u,worth:userNetWorth(u,allHoldings)}))
@@ -1964,7 +2042,9 @@ function renderRanks(){
       +'<div class="rank-num">'+(medals[r.rank-1]||"#"+r.rank)+'</div>'
       +avatarHTML(u)
       +'<div class="mkt-main"><div class="mkt-name">'+esc(p.displayName||u.username)+(isOwn?' 👑':"")+((!isOwn&&u.isAdmin)?' 🛡️':"")
-      +(u.banned?' <span class="badge">BANNED</span>':"")+'</div>'
+      +levelBadgeHTML(u)
+      +(u.banned?' <span class="badge">BANNED</span>':"")
+      +(isMuted(u)?' <span class="badge">🔇 MUTED</span>':"")+'</div>'
       +'<div class="mkt-sub">@'+esc(u.username)+(u.title?' · '+esc(u.title):"")+'</div></div>'
       +'<div class="mkt-right"><div class="mkt-price gold">'+fmt$(r.worth)+'</div>'
       +'<div class="mkt-sub">net worth</div>'
@@ -1985,11 +2065,13 @@ function profileCardHTML(u,worth,extraStats){
   return '<div class="card profile-card">'+bannerHTML(u)
     +'<div class="profile-body">'
     +'<div class="profile-ava">'+avatarHTML(u,"lg")+'</div>'
-    +'<div style="font-size:23px;font-weight:900;margin-top:8px">'+esc(p.displayName||u.username)+(isOwn?' 👑':"")+((!isOwn&&u.isAdmin)?' 🛡️':"")+'</div>'
+    +'<div style="font-size:23px;font-weight:900;margin-top:8px">'+esc(p.displayName||u.username)+(isOwn?' 👑':"")+((!isOwn&&u.isAdmin)?' 🛡️':"")+levelBadgeHTML(u)+'</div>'
     +'<div class="small muted bold">@'+esc(u.username)
     +(isOwn?' · <span class="badge owner">👑 Owner</span>':(u.title?' · '+esc(u.title):""))
     +((!isOwn&&u.isAdmin)?' · <span class="badge admin">🛡️ Admin</span>':"")
     +(u.banned?' · <span class="badge">BANNED</span>':"")
+    +(isMuted(u)?' · <span class="badge">🔇 MUTED</span>':"")
+    +(xpLevel(u.xp||0).level>=20?' · <span class="badge owner">🎖️ Lv 20 Elite</span>':"")
     +(ownerInfo&&ownerInfo.lastSeasonWinnerUid===u.uid?' · <span class="badge owner">🏆 Season Winner</span>':"")+'</div>'     +(p.bio?'<div class="mt8" style="white-space:pre-wrap;word-break:break-word">'+esc(p.bio)+'</div>':"")
     +'<div class="stat-grid">'
     +'<div class="stat-cell"><div class="k">🏦 Net Worth</div><div class="v gold">'+fmt$(worth)+'</div></div>'
@@ -2029,6 +2111,8 @@ function foundedCompaniesHTML(uid){
 function renderOwnProfile(){
   const box=$("ownProfile"); if(!box||!myDoc)return;
   box.innerHTML=profileCardHTML(myDoc,myNetWorth(),statsCellsHTML(computePlayerStats(myTradeHistory)))
+    +xpCardHTML(myDoc)
+    +botCardHTML(myDoc)
     +worthGraphHTML(myDoc)
     +achievementsHTML(myDoc)
     +foundedCompaniesHTML(me.uid);
@@ -2061,6 +2145,7 @@ async function openPlayer(uid){
       +'</div>'
       :"";
     $("playerDetail").innerHTML=profileCardHTML(u,worth,statsCellsHTML(stats))
+      +botCardHTML(u)
       +worthGraphHTML(u)
       +followCard
       +(top.length?'<div class="section-title">💼 Top Holdings</div>'+top.map(h=>{
@@ -2230,25 +2315,28 @@ async function foundCompany(){
   if(BUILTIN_MAP[ticker]){toast("That ticker is taken by a built-in company","bad");return;}
   if(!(price>=0.1&&price<=1000)){toast("Starting price must be $0.10 – $1,000","bad");return;}
   if(!(totalShares>=100&&totalShares<=1000000)){toast("Total shares must be 100 – 1,000,000","bad");return;}
-  if((myDoc.cash||0)<LIST_FEE){toast("💸 You need $1,000 cash for the listing fee","bad");sfx.bad();return;}
+  const fee=xpLevel(myDoc.xp||0).level>=10?500:LIST_FEE; // Lv 10 perk: half-price listing
+  if((myDoc.cash||0)<fee){toast("💸 You need "+fmtFull(fee)+" cash for the listing fee","bad");sfx.bad();return;}
   const btn=$("fcBtn"); btn.disabled=true; btn.textContent="Launching…";
+  const useAuction=$("fcAuction")&&$("fcAuction").checked;
   try{
     const ref=db.collection("companies").doc(ticker);
     const existing=await ref.get();
     if(existing.exists&&!existing.data().builtin){
       toast("Ticker "+ticker+" is already taken!","bad");
-      btn.disabled=false;btn.textContent="🏁 Launch Company ($1,000)";return;
+      btn.disabled=false;btn.textContent="🏁 Launch Company ("+fmt$(fee)+")";return;
     }
     const founderShares=Math.floor(totalShares*0.4);
     const floatShares=totalShares-founderShares;
     const batch=db.batch();
     batch.update(db.collection("users").doc(me.uid),{
-      cash:firebase.firestore.FieldValue.increment(-LIST_FEE)
+      cash:firebase.firestore.FieldValue.increment(-fee)
     });
     batch.set(ref,{
       name,ticker,emoji,color,pitch,founderUid:me.uid,founderName:myDoc.username,
       totalShares,floatShares,basePrice:price,pressure:0,pressureTs:now(),
-      createdAt:now(),upgrades:{}
+      createdAt:now(),upgrades:{},
+      auction:useAuction?{active:true,endsAt:now()+60*60e3,bids:[]}:null
     });
     const prev=myHoldings[ticker]||{shares:0,avgCost:0,shortShares:0,shortAvg:0};
     batch.set(db.collection("holdings").doc(me.uid+"_"+ticker),{
@@ -2257,7 +2345,7 @@ async function foundCompany(){
       shortShares:prev.shortShares||0,shortAvg:prev.shortAvg||0
     });
     await batch.commit();
-    toast("🚀 "+name+" ("+ticker+") is LIVE on the market!","good");
+    toast(useAuction?"🎰 "+name+" ("+ticker+") IPO auction is LIVE for 60 minutes — highest bidders win the float!":"🚀 "+name+" ("+ticker+") is LIVE on the market!","good");
     sfx.win();
     grantAchievement("founder");
     $("fcName").value="";$("fcTicker").value="";$("fcPitch").value="";
@@ -2265,7 +2353,7 @@ async function foundCompany(){
   }catch(e){
     toast("Couldn't launch company — try again","bad");
   }finally{
-    btn.disabled=false;btn.textContent="🏁 Launch Company ($1,000)";
+    btn.disabled=false;btn.textContent="🏁 Launch Company ("+fmt$(fee)+")";
   }
 }
 function renderPlayerCompanies(){
@@ -2366,7 +2454,7 @@ function renderChat(scrollBottom){
     return '<div class="chat-msg'+(mine?" mine":"")+'">'
       +'<div onclick="openPlayer(\''+esc(m.uid)+'\')" style="cursor:pointer">'+avatarHTML(u,"sm")+'</div>'
       +'<div class="chat-bubble" onclick="openReactPicker(\''+m.id+'\')"><div class="chat-name" onclick="event.stopPropagation();openPlayer(\''+esc(m.uid)+'\')">'
-      +esc(m.username)+(isOwn?' 👑':"")+((!isOwn&&u&&u.isAdmin)?' 🛡️':"")+'</div>'
+      +esc(m.username)+(isOwn?' 👑':"")+((!isOwn&&u&&u.isAdmin)?' 🛡️':"")+(u?' <span class="tiny muted">Lv '+xpLevel(u.xp||0).level+'</span>':"")+'</div>'
       +'<div class="chat-text">'+text+'</div>'
       +(reactHTML?'<div class="react-row">'+reactHTML+'</div>':"")
       +'<div class="chat-time">'+timeAgo(m.ts)+' · tap to react</div></div></div>';
@@ -2380,6 +2468,7 @@ async function sendChat(){
   const text=input.value.trim();
   if(!text)return;
   if(myDoc&&myDoc.banned&&!isOwner()){toast("🚫 Banned accounts can't chat","bad");return;}
+  if(myDoc&&isMuted(myDoc)){toast("🔇 You're muted"+(myDoc.mutedUntil>now()+365*24*3600e3?" permanently":" until "+new Date(myDoc.mutedUntil).toLocaleString()),"bad");return;}
   input.value="";
   try{
     await db.collection("chat").add({uid:me.uid,username:myDoc.username,text:text.slice(0,240),ts:now()});
@@ -2400,7 +2489,7 @@ async function openOwner(){
   if(!isOwner())return;
   showView("owner");
   $("ownerPanel").innerHTML='<div class="empty">Loading players…</div>';
-  await refreshLeaderboardData();
+  await Promise.all([refreshLeaderboardData(),loadFlags()]);
   renderOwnerPanel();
 }
 function renderOwnerPanel(){
@@ -2420,6 +2509,10 @@ function renderOwnerPanel(){
     +'<input id="ownAnn" maxlength="140" placeholder="Type an announcement…" value="'+esc(ann)+'">'
     +'<div class="row-flex mt8"><button class="btn btn-primary" onclick="ownerAnnouncement(true)">Post</button>'
     +'<button class="btn btn-ghost" onclick="ownerAnnouncement(false)">Clear</button></div></div>'
+
+    +'<div class="section-title">🛡️ Anti-Cheat Review Queue</div>'
+    +'<div class="tiny muted" style="margin-bottom:10px">The game flags impossible gains and impossible trade prices. You decide — Ban, Watch, or Dismiss. Never auto-bans.</div>'
+    +flagQueueHTML(true)
 
     +'<div class="section-title">👥 Players ('+players.length+')</div>'
     +'<input id="ownSearch" placeholder="🔍 Search players…" oninput="renderOwnerPanel()" class="mb12" value="'+esc(($("ownSearch")||{}).value||"")+'">'
@@ -2449,6 +2542,13 @@ function renderOwnerPanel(){
       +'<button class="btn btn-ghost" onclick="ownerReset()">♻️ Reset Account</button></div>'
       +'<div class="row-flex mt8">'
       +(ownerInfo&&ownerInfo.uid===sel.uid
+        ?'<button class="btn btn-ghost" disabled>👑 Owner can\'t be muted</button>'
+        :(isMuted(sel)
+          ?'<button class="btn btn-green" onclick="ownerUnmute()">✅ Unmute</button><span class="tiny muted">Muted'+(sel.mutedUntil>now()+365*24*3600e3?" forever":" until "+new Date(sel.mutedUntil).toLocaleString())+'</span>'
+          :'<button class="btn btn-ghost" onclick="ownerMute(1)">🔇 Mute 1h</button><button class="btn btn-ghost" onclick="ownerMute(24)">🔇 Mute 24h</button><button class="btn btn-red" onclick="ownerMute(null)">🔇 Mute Forever</button>'))
+      +'</div>'
+      +'<div class="row-flex mt8">'
+      +(ownerInfo&&ownerInfo.uid===sel.uid
         ?'<button class="btn btn-ghost" disabled>👑 Owner is always an Admin</button>'
         :'<button class="btn '+(sel.isAdmin?"btn-red":"btn-primary")+'" onclick="ownerAdminToggle()">'+(sel.isAdmin?"⭐ Remove Admin":"⭐ Make Admin")+'</button>')
       +'</div>'
@@ -2458,6 +2558,7 @@ function renderOwnerPanel(){
       +'<div class="tiny muted mt8">Reset = cash back to $10,000, all holdings cleared. Empty title + Set Title clears a custom title.</div></div>'
       :'<div class="small muted center mt12">Tap a player to manage them.</div>')
 
+    +limiterBreakerHTML()
     +'<div class="section-title">🏢 Player Companies ('+playerCos.length+')</div>'
     +(playerCos.length?playerCos.map(t=>{
         const d=companyDocs[t];
@@ -2565,7 +2666,7 @@ async function openAdmin(){
   if(!myDoc||!myDoc.isAdmin||isOwner())return;
   showView("admin");
   $("adminPanel").innerHTML='<div class="empty">Loading players…</div>';
-  await refreshLeaderboardData();
+  await Promise.all([refreshLeaderboardData(),loadFlags()]);
   renderAdminPanel();
 }
 function renderAdminPanel(){
@@ -2573,7 +2674,10 @@ function renderAdminPanel(){
   const players=allUsers.slice().sort((a,b)=>userNetWorth(b,allHoldings)-userNetWorth(a,allHoldings));
   const sel=allUsers.find(u=>u.uid===adminSelUid);
   box.innerHTML=
-    '<div class="section-title">👥 Players ('+players.length+')</div>'
+    '<div class="section-title">🚩 Anti-Cheat Flags</div>'
+    +'<div class="tiny muted" style="margin-bottom:10px">Read-only — only the Owner can Ban, Watch, or Dismiss a flag.</div>'
+    +flagQueueHTML(false)
+    +'<div class="section-title">👥 Players ('+players.length+')</div>'
     +'<input id="admSearch" placeholder="🔍 Search players…" oninput="renderAdminPanel()" class="mb12" value="'+esc(($("admSearch")||{}).value||"")+'">'
     +players.filter(u=>{
         const q=(($("admSearch")||{}).value||"").toLowerCase();
@@ -2596,6 +2700,13 @@ function renderAdminPanel(){
         :(sel.isAdmin
           ?'<button class="btn btn-ghost" disabled>🛡️ Admins can\'t ban other admins</button>'
           :'<button class="btn '+(sel.banned?"btn-green":"btn-red")+'" onclick="adminBanToggle()">'+(sel.banned?"✅ Unban":"🚫 Ban")+'</button>'))
+      +'</div>'
+      +'<div class="row-flex mt8">'
+      +((ownerInfo&&ownerInfo.uid===sel.uid)||sel.isAdmin
+        ?'<button class="btn btn-ghost" disabled>🔇 Can\'t mute the Owner or other admins</button>'
+        :(isMuted(sel)
+          ?'<button class="btn btn-green" onclick="adminUnmute()">✅ Unmute</button><span class="tiny muted">Muted'+(sel.mutedUntil>now()+365*24*3600e3?" forever":" until "+new Date(sel.mutedUntil).toLocaleString())+'</span>'
+          :'<button class="btn btn-ghost" onclick="adminMute(1)">🔇 Mute 1h</button><button class="btn btn-ghost" onclick="adminMute(24)">🔇 Mute 24h</button><button class="btn btn-red" onclick="adminMute(null)">🔇 Mute Forever</button>'))
       +'</div></div>'
       :'<div class="small muted center mt12">Tap a player to manage them.</div>');
 }
@@ -2615,7 +2726,22 @@ async function adminBanToggle(){
 /* ---------------- update log ---------------- */
 function renderUpdateLog(){
   $("updateLog").innerHTML=
-    '<div class="log-ver">🛡️ v3.1 — The Admin Update</div><ul class="log-list">'
+    '<div class="log-ver">🛡️ v3.2 — Part 1</div><ul class="log-list">'
+    +'<li>🛡️ <b>Anti-cheat</b> — the game flags impossible gains and impossible trade prices into a review queue in the Owner Panel (Admins can view it). Ban, Watch, or Dismiss — a human always decides, never auto-ban</li>'
+    +'<li>🤖 <b>AI Trader card</b> — Bacon\'s auto-trading status shows on his profile and the leaderboard</li>'
+    +'<li>🏦 <b>Bank loans</b> — borrow up to 50% of your net worth, 10% interest, due in 7 days, partial repayments allowed (miss the date and there\'s a 10% late fee)</li>'
+    +'<li>🤝 <b>Mergers &amp; acquisitions</b> — offer to buy out another player\'s company; if the founder accepts, you pay up and take the founder seat + their shares</li>'
+    +'<li>🏆 <b>Weekly tournaments</b> — $1,000 entry, Monday–Sunday, biggest % gain takes the whole prize pool</li>'
+    +'<li>💥 <b>Limiter Breaker</b> — Owner-only price control: pump or crash ANY company +25%, +100%, +500% (BREAK THE LIMITER) or crash −25% / −75%, straight from the Owner Panel</li>'
+    +'</ul>'
+    +'<div class="log-ver">🛡️ v3.2 — Part 2</div><ul class="log-list">'
+    +'<li>🎖️ <b>Levels &amp; XP</b> — every trade earns XP (10 per trade, +15 bonus for profitable ones). Lv 5 = +1% dividends, Lv 10 = $500 listing fee, Lv 20 = Lv 20 Elite badge. Level shows next to your name everywhere</li>'
+    +'<li>🔇 <b>Chat moderation</b> — Owner &amp; Admins can mute a player for 1h, 24h or forever from their profile or the panels. Muted players can\'t send messages</li>'
+    +'<li>🎰 <b>IPO auctions</b> — founders can auction their IPO instead of listing instantly: 60 minutes of bidding, highest bidders win the public float at their bid price</li>'
+    +'<li>📅 <b>Market events calendar</b> — crashes, booms, earnings and splits for the next 7 days, from the same schedule that moves the prices</li>'
+    +'<li>🎨 <b>Custom themes</b> — Midnight Purple, Emerald, Sunset Orange and Ocean Blue, plus Dark &amp; Light. Pick yours in Profile settings</li>'
+    +'</ul>'
+    +'<div class="log-ver">🛡️ v3.1 — The Admin Update</div><ul class="log-list">'
     +'<li>🛡️ <b>Admin role</b> — the Owner can promote any player to Admin from the Owner Panel (⭐ Make Admin)</li>'
     +'<li>🚫 <b>Admin Panel</b> — admins can ban and unban regular players. Admins can NEVER ban the Owner, and NEVER ban other admins</li>'
     +'<li>✏️ <b>Custom titles</b> — the Owner can set a title on any player (like 🤖 AI Manager), shown on profiles, the leaderboard and chat</li>'
@@ -3774,10 +3900,660 @@ function renderSixEyes(){
     +'</div>';
 }
 
+/* ============================================================
+   v3.2 Part 1 — anti-cheat, loans, buyouts, tournaments,
+   AI Trader card, Limiter Breaker (Owner price control)
+   ============================================================ */
+
+/* ---------------- bank loans ---------------- */
+function renderLoanBox(){
+  const box=$("loanBox"); if(!box||!myDoc)return;
+  const L=myDoc.loan;
+  if(!L){
+    const max=Math.floor(myNetWorth()*0.5);
+    box.innerHTML='<div class="section-title">🏦 Bank Loan</div><div class="card"><div class="small muted">Borrow up to <b class="gold">'+fmtFull(max)+'</b> (50% of your net worth). 10% interest, due in 7 days. Miss the date and there\'s a 10% late fee. Your loan counts as debt against your net worth.</div>'
+      +'<div class="row-flex mt8"><input id="loanAmt" type="number" min="1" step="1" placeholder="Amount $" style="flex:1">'
+      +'<button class="btn btn-primary" style="flex:none" onclick="takeLoan()">🏦 Borrow</button></div></div>';
+    return;
+  }
+  const overdue=now()>(L.dueTs||0);
+  const daysLeft=Math.max(0,Math.ceil(((L.dueTs||0)-now())/(24*3600e3)));
+  box.innerHTML='<div class="section-title">🏦 Bank Loan</div><div class="card" style="border-color:'+(overdue?"var(--red)":"var(--gold)")+'">'
+    +'<div class="row-flex"><div style="flex:1"><b>'+(overdue?"⏰ OVERDUE — ":"")+'You owe '+fmtFull(L.owed)+'</b>'
+    +'<div class="small muted">Borrowed '+fmtFull(L.amount)+' · '+(overdue?"was due "+new Date(L.dueTs).toLocaleDateString():"due in "+daysLeft+" day"+(daysLeft===1?"":"s")+" ("+new Date(L.dueTs).toLocaleDateString()+")")+'</div></div></div>'
+    +'<div class="row-flex mt8"><input id="repayAmt" type="number" min="1" step="1" placeholder="Repay $" style="flex:1">'
+    +'<button class="btn btn-green" style="flex:none" onclick="repayLoan()">💵 Repay</button>'
+    +'<button class="btn btn-ghost" style="flex:none" onclick="repayLoanMax()">MAX</button></div>'
+    +'<div class="tiny muted mt8">Partial repayments welcome. Pay it off and you can borrow again.</div></div>';
+}
+async function takeLoan(){
+  if(!myDoc)return;
+  const amt=Math.floor(parseFloat(($("loanAmt")||{}).value)||0);
+  if(myDoc.loan){toast("You already have a loan — repay it first","bad");return;}
+  const max=Math.floor(myNetWorth()*0.5);
+  if(amt<1||amt>max){toast("You can borrow up to "+fmtFull(max)+" (50% of net worth)","bad");return;}
+  const owed=Math.round(amt*1.1*100)/100;
+  try{
+    await db.collection("users").doc(me.uid).update({
+      cash:firebase.firestore.FieldValue.increment(amt),
+      loan:{amount:amt,owed:owed,dueTs:now()+7*24*3600e3,takenTs:now(),lateApplied:false}
+    });
+    toast("🏦 Borrowed "+fmtFull(amt)+" — you owe "+fmtFull(owed)+" in 7 days","good"); sfx.win();
+  }catch(e){toast("Couldn't take the loan","bad");}
+}
+async function repayLoan(){
+  const L=myDoc&&myDoc.loan; if(!L)return;
+  const amt=Math.floor(parseFloat(($("repayAmt")||{}).value)||0);
+  if(amt<1){toast("Enter an amount to repay","bad");return;}
+  const pay=Math.min(amt,Math.round(L.owed*100)/100,Math.floor(myDoc.cash||0));
+  if(pay<1){toast("💸 Not enough cash to repay","bad");return;}
+  const newOwed=Math.round((L.owed-pay)*100)/100;
+  try{
+    await db.collection("users").doc(me.uid).update({
+      cash:firebase.firestore.FieldValue.increment(-pay),
+      loan:newOwed<=0.01?null:Object.assign({},L,{owed:newOwed})
+    });
+    toast(newOwed<=0.01?"🎉 Loan fully repaid!":"💵 Repaid "+fmtFull(pay)+" — "+fmtFull(newOwed)+" left","good"); sfx.win();
+  }catch(e){toast("Couldn't repay the loan","bad");}
+}
+function repayLoanMax(){
+  const L=myDoc&&myDoc.loan; if(!L)return;
+  const el=$("repayAmt"); if(el)el.value=Math.floor(Math.min(L.owed,myDoc.cash||0));
+}
+let loanLateBusy=false;
+async function checkLoanLate(){
+  if(!me||!myDoc||!myDoc.loan||loanLateBusy)return;
+  const L=myDoc.loan;
+  if(!L.lateApplied&&now()>(L.dueTs||0)){
+    loanLateBusy=true;
+    try{
+      const newOwed=Math.round((L.owed||0)*1.1*100)/100;
+      await db.collection("users").doc(me.uid).update({loan:Object.assign({},L,{owed:newOwed,lateApplied:true})});
+      toast("⏰ Loan overdue! 10% late fee added — you now owe "+fmtFull(newOwed),"bad"); sfx.bad();
+    }catch(e){}finally{loanLateBusy=false;}
+  }
+}
+
+/* ---------------- anti-cheat ---------------- */
+async function loadFlags(){
+  try{
+    const snap=await db.collection("trades").where("type","==","flag").limit(50).get();
+    flagList=[];
+    snap.forEach(d=>flagList.push(Object.assign({id:d.id},d.data())));
+    flagList.sort((a,b)=>b.ts-a.ts);
+  }catch(e){flagList=[];}
+}
+function flagQueueHTML(canAct){
+  if(!flagList.length)return '<div class="card small muted">No flags yet. The anti-cheat watches for impossible gains and impossible trade prices.</div>';
+  const open=flagList.filter(f=>f.status!=="dismissed");
+  const dismissed=flagList.filter(f=>f.status==="dismissed").length;
+  if(!open.length)return '<div class="card small muted">All clear — '+dismissed+' dismissed flag'+(dismissed===1?"":"s")+'.</div>';
+  return open.map(f=>{
+    const status=f.status||"open";
+    return '<div class="card mb8" style="border-color:'+(status==="watching"?"var(--gold)":"var(--red)")+'">'
+      +'<div class="row-flex"><div style="flex:1"><b>🚩 @'+esc(f.username||"?")+'</b> '
+      +(status==="watching"?'<span class="badge">👀 WATCHING</span>':status==="banned"?'<span class="badge">BANNED</span>':'<span class="badge">OPEN</span>')
+      +'<div class="small mt8">'+esc(f.reason||"")+'</div>'
+      +'<div class="tiny muted mt8">'+esc(f.details||"")+' · '+timeAgo(f.ts)+'</div></div></div>'
+      +(canAct?'<div class="row-flex mt8">'
+        +'<button class="btn btn-red btn-sm" onclick="flagAction(\''+f.id+'\',\'ban\')">🚫 Ban</button>'
+        +'<button class="btn btn-ghost btn-sm" onclick="flagAction(\''+f.id+'\',\'watch\')">👀 Watch</button>'
+        +'<button class="btn btn-green btn-sm" onclick="flagAction(\''+f.id+'\',\'dismiss\')">✅ Dismiss</button></div>'
+        :'<div class="tiny muted mt8">Read-only — only the Owner can act on flags.</div>')
+      +'</div>';
+  }).join("");
+}
+async function flagAction(flagId,action){
+  if(!isOwner())return;
+  const f=flagList.find(x=>x.id===flagId);
+  if(!f)return;
+  try{
+    if(action==="ban"){
+      if(ownerInfo&&ownerInfo.uid===f.uid){toast("👑 The Owner can never be banned","bad");return;}
+      await db.collection("users").doc(f.uid).update({banned:true});
+      await db.collection("trades").doc(flagId).update({status:"banned"});
+      toast("🚫 Banned @"+f.username+" from the anti-cheat queue","gold");
+    }else if(action==="watch"){
+      await db.collection("trades").doc(flagId).update({status:"watching"});
+      toast("👀 Watching @"+f.username,"gold");
+    }else{
+      await db.collection("trades").doc(flagId).update({status:"dismissed"});
+      toast("✅ Flag dismissed","good");
+    }
+    await loadFlags(); await refreshLeaderboardData(); renderOwnerPanel();
+  }catch(e){toast("Couldn't update that flag","bad");}
+}
+async function raiseFlag(u,reason,details){
+  if(!u||!u.uid)return;
+  const key="sk_flag_"+u.uid+"_"+hashStr(reason);
+  let last=0;
+  try{last=parseInt(localStorage.getItem(key)||"0",10)||0;}catch(e){}
+  if(now()-last<3600e3)return; // one flag per player per reason per hour, per device
+  try{
+    await db.collection("trades").add({uid:u.uid,username:u.username||"?",ticker:"",type:"flag",reason:reason,details:details,status:"open",shares:0,price:0,ts:now()});
+    try{localStorage.setItem(key,String(now()));}catch(e){}
+  }catch(e){/* flagging is best-effort */}
+}
+async function checkAntiCheat(){
+  if(!me||!myDoc||!allUsers.length)return;
+  const t=now();
+  for(const u of allUsers){
+    if(!u.uid||u.uid===me.uid)continue;
+    if(ownerInfo&&ownerInfo.uid===u.uid)continue;
+    if(u.isAdmin)continue;
+    const hist=u.netWorthHistory||[];
+    if(hist.length>=1){
+      const hourAgo=t-3600e3;
+      const recent=hist.filter(p=>p.t>=hourAgo);
+      if(!recent.length)continue; // no recent baseline — can't prove a fast jump
+      const startV=recent[0].v;
+      const worth=userNetWorth(u,allHoldings);
+      if(startV&&startV>0&&worth>startV*6&&worth-startV>5000){
+        const gain=Math.round((worth/startV-1)*100);
+        await raiseFlag(u,"Impossible gain","Net worth jumped from "+fmt$(startV)+" to "+fmt$(worth)+" (+"+fmtNum(gain)+"%) in under an hour.");
+      }
+    }
+  }
+  for(const tr of tradeFeed){
+    if(!tr||["buy","sell","short","cover"].indexOf(tr.type)<0)continue;
+    if(!tr.uid||tr.uid===me.uid)continue;
+    const u=allUsers.find(x=>x.uid===tr.uid);
+    if(!u||u.isAdmin||(ownerInfo&&ownerInfo.uid===tr.uid))continue;
+    const exp=getPrice(tr.ticker,tr.ts);
+    if(exp>0&&Math.abs(tr.price-exp)/exp>0.5){
+      await raiseFlag(u,"Trade at impossible price","Traded "+fmtNum(tr.shares||0)+" "+tr.ticker+" @ "+fmtFull(tr.price)+" — market price was "+fmtFull(exp)+" at that time.");
+    }
+  }
+}
+
+/* ---------------- AI Trader card (Bacon) ---------------- */
+function botCardHTML(u){
+  if(!u||(u.usernameLower||"").toLowerCase()!=="bacon")return "";
+  const bs=u.botStatus||{};
+  const on=bs.on!==false;
+  return '<div class="card mt12" style="border-color:#22c55e"><div class="row-flex">'
+    +'<div style="font-size:30px">🤖</div>'
+    +'<div style="flex:1"><b>🤖 AI Trader</b> '+(on?'<span class="badge" style="background:rgba(34,197,94,.2);color:var(--green)">AUTO-TRADING: ON</span>':'<span class="badge">PAUSED</span>')
+    +'<div class="small muted">'+esc(bs.strategy||"Buys dips, sells rips — the house bot keeps the market honest.")+'</div>'
+    +(bs.lastAction?'<div class="tiny muted mt8">Last trade: '+esc(bs.lastAction)+' · '+timeAgo(bs.lastActionTs||now())+'</div>':"")
+    +'</div></div></div>';
+}
+function renderBotCard(){
+  const box=$("botCardBox"); if(!box)return;
+  const bacon=allUsers.find(u=>(u.usernameLower||"").toLowerCase()==="bacon");
+  if(!bacon){box.innerHTML="";return;}
+  const bs=bacon.botStatus||{};
+  const on=bs.on!==false;
+  box.innerHTML='<div class="card mb12" style="border-color:#22c55e"><div class="row-flex">'
+    +'<div style="font-size:30px">🤖</div>'
+    +'<div style="flex:1"><b>🤖 AI Trader — @Bacon</b> '+(on?'<span class="badge" style="background:rgba(34,197,94,.2);color:var(--green)">AUTO-TRADING: ON</span>':'<span class="badge">PAUSED</span>')
+    +'<div class="small muted">'+esc(bs.strategy||"Buys dips, sells rips — the house bot keeps the market honest.")+'</div>'
+    +(bs.lastAction?'<div class="tiny muted mt8">Last trade: '+esc(bs.lastAction)+' · '+timeAgo(bs.lastActionTs||now())+'</div>':"")
+    +'</div></div></div>';
+}
+
+/* ---------------- mergers & acquisitions ---------------- */
+async function loadAcquisitionOffers(ticker){
+  try{
+    const snap=await db.collection("trades").where("ticker","==",ticker).limit(50).get();
+    const docs=[];
+    snap.forEach(d=>docs.push(Object.assign({id:d.id},d.data())));
+    const offers=docs.filter(d=>d.type==="acquisition_offer");
+    const resolved=docs.filter(d=>d.type==="acquisition_accepted"||d.type==="acquisition_declined");
+    acqOffers=offers.filter(o=>!resolved.some(r=>r.offerId===o.id));
+    acqOffers.sort((a,b)=>b.offerPrice-a.offerPrice);
+  }catch(e){acqOffers=[];}
+}
+async function renderAcquisitionBox(){
+  const box=$("acqBox"); if(!box||!currentTicker)return;
+  const ticker=currentTicker;
+  const d=companyDocs[ticker];
+  if(!d||d.builtin||!me){box.innerHTML="";return;}
+  await loadAcquisitionOffers(ticker);
+  if(currentTicker!==ticker||!$("acqBox"))return;
+  const isFounder=d.founderUid===me.uid;
+  let html='<div class="section-title">🤝 Buyout Offers</div>';
+  if(isFounder){
+    if(!acqOffers.length){
+      html+='<div class="card"><div class="small muted">No buyout offers yet. If someone wants your company badly enough, they\'ll make an offer here.</div></div>';
+    }else{
+      html+='<div class="card" style="padding:6px 14px">'+acqOffers.map(o=>
+        '<div class="mission-row"><div style="flex:1;min-width:0"><b>@'+esc(o.username)+'</b> offers <b class="gold">'+fmtFull(o.offerPrice)+'</b>'
+        +'<div class="tiny muted">'+timeAgo(o.ts)+' · they pay the price, take the founder seat + all your '+ticker+' shares</div></div>'
+        +'<button class="btn btn-green btn-sm" onclick="respondAcquisition(\''+o.id+'\',true)">Accept</button>'
+        +'<button class="btn btn-ghost btn-sm" onclick="respondAcquisition(\''+o.id+'\',false)">Decline</button></div>'
+      ).join("")+'</div>';
+    }
+    box.innerHTML=html;
+  }else{
+    const mine=acqOffers.find(o=>o.uid===me.uid);
+    html+='<div class="card"><div class="small muted">Offer to buy out <b>'+esc(d.founderName||"the founder")+'</b>\'s company — if they accept, you pay the price and take over as founder with all their shares.</div>'
+      +(mine?'<div class="small mt8">⏳ Your pending offer: <b class="gold">'+fmtFull(mine.offerPrice)+'</b></div>'
+      :'<div class="row-flex mt8"><input id="acqPrice" type="number" min="1" step="1" placeholder="Offer $" style="flex:1">'
+      +'<button class="btn btn-primary" style="flex:none" onclick="makeAcquisitionOffer()">🤝 Offer Buyout</button></div>')
+      +'</div>';
+    box.innerHTML=html;
+  }
+}
+async function makeAcquisitionOffer(){
+  const d=companyDocs[currentTicker];
+  if(!d||d.builtin||!me||d.founderUid===me.uid)return;
+  const price=Math.floor(parseFloat(($("acqPrice")||{}).value)||0);
+  if(price<1){toast("Enter an offer price","bad");return;}
+  if(price>(myDoc.cash||0)){toast("💸 You only have "+fmtFull(myDoc.cash||0),"bad");return;}
+  try{
+    await db.collection("trades").add({uid:me.uid,username:myDoc.username,toUid:d.founderUid,toUsername:d.founderName||"",
+      ticker:currentTicker,offerPrice:price,status:"pending",type:"acquisition_offer",shares:0,price:0,ts:now()});
+    toast("🤝 Buyout offer sent: "+fmtFull(price)+" for "+currentTicker,"good");
+    renderAcquisitionBox();
+  }catch(e){toast("Couldn't send the offer","bad");}
+}
+async function respondAcquisition(offerId,accept){
+  const d=companyDocs[currentTicker];
+  if(!d||d.builtin||!me||d.founderUid!==me.uid)return;
+  const o=acqOffers.find(x=>x.id===offerId);
+  if(!o)return;
+  if(!accept){
+    try{
+      await db.collection("trades").add({uid:me.uid,username:myDoc.username,toUid:o.uid,toUsername:o.username,
+        ticker:currentTicker,offerId:offerId,type:"acquisition_declined",shares:0,price:0,ts:now()});
+      toast("Offer declined","gold"); renderAcquisitionBox();
+    }catch(e){toast("Couldn't decline the offer","bad");}
+    return;
+  }
+  let buyer=null;
+  try{const s=await db.collection("users").doc(o.uid).get();buyer=s.exists?s.data():null;}catch(e){}
+  if(!buyer||(buyer.cash||0)<o.offerPrice){toast("😬 @"+o.username+" can't afford "+fmtFull(o.offerPrice)+" anymore","bad");return;}
+  try{
+    const founderH=myHoldings[currentTicker]||{shares:0,avgCost:0};
+    const fShares=founderH.shares||0;
+    const batch=db.batch();
+    batch.update(db.collection("users").doc(me.uid),{cash:firebase.firestore.FieldValue.increment(o.offerPrice)});
+    batch.set(db.collection("holdings").doc(me.uid+"_"+currentTicker),
+      {uid:me.uid,ticker:currentTicker,shares:0,avgCost:0},{merge:true});
+    batch.update(db.collection("companies").doc(currentTicker),{founderUid:o.uid,founderName:o.username});
+    batch.set(db.collection("trades").doc(),{uid:me.uid,username:myDoc.username,toUid:o.uid,toUsername:o.username,
+      ticker:currentTicker,offerId:offerId,price:o.offerPrice,founderShares:fShares,founderAvgCost:founderH.avgCost||0,
+      type:"acquisition_accepted",shares:0,ts:now()});
+    await batch.commit();
+    toast("🤝 Sold "+currentTicker+" to @"+o.username+" for "+fmtFull(o.offerPrice)+"!","good"); sfx.win();
+    renderAcquisitionBox();
+  }catch(e){toast("Couldn't complete the buyout","bad");}
+}
+async function claimAcquisitions(){
+  if(!me||!myDoc)return;
+  try{
+    const snap=await db.collection("trades").where("toUid","==",me.uid).where("type","==","acquisition_accepted").limit(20).get();
+    const claimed=new Set(myDoc.claimedAcq||[]);
+    const fresh=[];
+    snap.forEach(d=>{if(!claimed.has(d.id))fresh.push({id:d.id,g:d.data()});});
+    if(!fresh.length)return;
+    const batch=db.batch();
+    const userRef=db.collection("users").doc(me.uid);
+    let paid=0, applied=0;
+    for(const item of fresh){
+      const g=item.g;
+      const price=g.price||0;
+      if((myDoc.cash||0)-paid<price){
+        if(!acqWarned.has(item.id)){
+          acqWarned.add(item.id);
+          toast("⚠️ Buyout of "+g.ticker+" needs "+fmtFull(price)+" — you don't have the cash right now","bad");
+        }
+        continue;
+      }
+      claimed.add(item.id);
+      paid+=price; applied++;
+      const h=myHoldings[g.ticker]||{uid:me.uid,ticker:g.ticker,shares:0,avgCost:0,shortShares:0,shortAvg:0};
+      const ns=(h.shares||0)+(g.founderShares||0);
+      const na=ns>0?(((h.avgCost||0)*(h.shares||0))+(g.founderAvgCost||0)*(g.founderShares||0))/ns:0;
+      batch.set(db.collection("holdings").doc(me.uid+"_"+g.ticker),Object.assign({},h,{shares:ns,avgCost:na}));
+    }
+    if(!applied)return;
+    if(paid>0)batch.update(userRef,{cash:firebase.firestore.FieldValue.increment(-paid)});
+    batch.update(userRef,{claimedAcq:Array.from(claimed).slice(-100)});
+    await batch.commit();
+    toast("🤝 Buyout complete: you now own the company!","good"); sfx.win();
+  }catch(e){console.warn("claim acquisitions",e);}
+}
+
+/* ---------------- weekly tournaments ---------------- */
+function tourneyEntrants(){
+  const wk=weekKey();
+  return allUsers.filter(u=>u.tourney&&u.tourney.week===wk).map(u=>{
+    const worth=userNetWorth(u,allHoldings);
+    const start=u.tourney.startWorth||0;
+    return {u:u,worth:worth,start:start,gain:start>0?((worth-start)/start)*100:0};
+  }).sort((a,b)=>b.gain-a.gain);
+}
+function renderTourneyBox(){
+  const box=$("tourneyBox"); if(!box)return;
+  const wk=weekKey();
+  const entrants=tourneyEntrants();
+  const pool=entrants.length*1000;
+  const left=Math.max(0,seasonEndTs()-now());
+  const dd=Math.floor(left/(24*3600e3)), hh=Math.floor((left%(24*3600e3))/3600e3);
+  const mine=entrants.find(e=>me&&e.u.uid===me.uid);
+  const lastWk=ownerInfo&&ownerInfo.tourneyWeek;
+  const iWonLast=ownerInfo&&ownerInfo.tourneyWinnerUid===me.uid&&lastWk&&lastWk!==wk;
+  let html='<div class="card mb12" style="border-color:#a855f7"><b>🏆 Weekly Tournament</b> · ends in <b>'+dd+'d '+hh+'h</b>'
+    +'<div class="small muted mt8">Entry <b>$1,000</b> · Prize pool <b class="gold">'+fmt$(pool)+'</b> ('+entrants.length+' entrant'+(entrants.length===1?"":"s")+') · biggest % gain wins it all</div>';
+  if(ownerInfo&&ownerInfo.tourneyWinnerName&&lastWk&&lastWk!==wk){
+    html+='<div class="small mt8">Last week\'s winner: <b class="gold">🏆 @'+esc(ownerInfo.tourneyWinnerName)+'</b> ('+fmt$(ownerInfo.tourneyPrize||0)+')</div>';
+  }
+  if(entrants.length){
+    html+='<div class="mt8">'+entrants.slice(0,5).map((e,i)=>{
+      const medal=["🥇","🥈","🥉"][i]||("#"+(i+1));
+      return '<div class="holder-row" style="cursor:pointer" onclick="openPlayer(\''+e.u.uid+'\')"><span style="width:28px;text-align:center;font-weight:900">'+medal+'</span>'
+        +avatarHTML(e.u,"sm")
+        +'<div style="flex:1;min-width:0"><b>'+esc((e.u.profile&&e.u.profile.displayName)||e.u.username)+'</b>'
+        +'<div class="tiny muted">from '+fmt$(e.start)+'</div></div>'
+        +'<b class="'+(e.gain>=0?"up":"down")+'">'+fmtPct(e.gain)+'</b></div>';
+    }).join("")+'</div>';
+  }
+  if(iWonLast){
+    html+='<button class="btn btn-primary btn-block mt12" onclick="claimTourneyPrize()">🏆 Claim Your Prize: '+fmt$(ownerInfo.tourneyPrize||0)+'</button>';
+  }else if(mine){
+    html+='<div class="small mt8">✅ You\'re in! Your gain so far: <b class="'+(mine.gain>=0?"up":"down")+'">'+fmtPct(mine.gain)+'</b></div>';
+  }else{
+    html+='<button class="btn btn-primary btn-block mt12" onclick="joinTourney()">🏆 Join Tournament — $1,000 Entry</button>';
+  }
+  box.innerHTML=html+'</div>';
+}
+async function joinTourney(){
+  if(!myDoc)return;
+  const wk=weekKey();
+  if(myDoc.tourney&&myDoc.tourney.week===wk){toast("You're already in this week's tournament!","bad");return;}
+  const fee=1000;
+  if((myDoc.cash||0)<fee){toast("💸 You need $1,000 to enter","bad");sfx.bad();return;}
+  try{
+    await db.collection("users").doc(me.uid).update({
+      cash:firebase.firestore.FieldValue.increment(-fee),
+      tourney:{week:wk,startWorth:Math.round(myNetWorth()),entryTs:now()}
+    });
+    toast("🏆 You're in! Biggest % gain by Sunday midnight wins the pool!","good"); sfx.win();
+  }catch(e){toast("Couldn't join the tournament","bad");}
+}
+async function claimTourneyPrize(){
+  if(!me||!ownerInfo)return;
+  const wk=ownerInfo.tourneyWeek;
+  const prize=ownerInfo.tourneyPrize||0;
+  if(ownerInfo.tourneyWinnerUid!==me.uid||!wk||prize<=0){toast("You're not the tournament winner","bad");return;}
+  try{
+    const snap=await db.collection("trades").where("uid","==",me.uid).where("type","==","tourney_claim").limit(20).get();
+    let already=false;
+    snap.forEach(d=>{if(d.data().week===wk)already=true;});
+    if(already){toast("Prize already claimed","bad");return;}
+    await db.collection("trades").add({uid:me.uid,username:myDoc.username,type:"tourney_claim",week:wk,amount:prize,shares:0,price:0,ticker:"",ts:now()});
+    await db.collection("users").doc(me.uid).update({cash:firebase.firestore.FieldValue.increment(prize)});
+    toast("🏆 Tournament prize claimed: +"+fmtFull(prize)+"!","good"); sfx.win();
+    renderTourneyBox();
+  }catch(e){toast("Couldn't claim the prize","bad");}
+}
+async function maybeRolloverTourney(){
+  if(!ownerInfo||!allUsers.length)return;
+  const wk=weekKey();
+  if(ownerInfo.tourneyWeek===wk)return;
+  const prevWk=weekKey(new Date(now()-7*24*3600e3));
+  if(ownerInfo.tourneyWeek===prevWk)return;
+  const entrants=allUsers.filter(u=>u.tourney&&u.tourney.week===prevWk).map(u=>{
+    const worth=userNetWorth(u,allHoldings);
+    const start=u.tourney.startWorth||0;
+    return {u:u,worth:worth,gain:start>0?((worth-start)/start)*100:-Infinity};
+  }).sort((a,b)=>b.gain-a.gain);
+  if(!entrants.length)return;
+  const winner=entrants[0];
+  if(winner.gain===-Infinity)return;
+  try{
+    await db.runTransaction(async tx=>{
+      const snap=await tx.get(db.collection("meta").doc("owner"));
+      const cur=snap.exists?snap.data():{};
+      if(cur.tourneyWeek===prevWk)return;
+      tx.set(db.collection("meta").doc("owner"),{
+        tourneyWeek:prevWk,tourneyWinnerUid:winner.u.uid,tourneyWinnerName:winner.u.username,
+        tourneyPrize:entrants.length*1000
+      },{merge:true});
+    });
+  }catch(e){}
+}
+
+/* ---------------- Limiter Breaker (Owner price control) ---------------- */
+function limiterBreakerHTML(){
+  return '<div class="section-title">💥 Limiter Breaker — Price Control</div>'
+    +'<div class="tiny muted" style="margin-bottom:10px">Owner only. Pump or crash ANY company instantly through trading pressure. It decays over time like all pressure. +500% breaks the limiter, One Punch Man style. 👊</div>'
+    +allTickers().map(t=>{
+      const def=companyDef(t); if(!def)return "";
+      return '<div class="card mb8"><div class="row-flex">'
+        +'<div class="logo-badge" style="width:38px;height:38px;font-size:20px;background:linear-gradient(135deg,'+esc(def.color)+',#11182788)">'+esc(def.emoji)+'</div>'
+        +'<div style="flex:1;min-width:0"><b>'+esc(def.name)+'</b> <span class="muted small">'+t+'</span>'
+        +'<div class="tiny muted">Now <b data-price-for="'+t+'">'+fmtFull(getPrice(t))+'</b></div></div></div>'
+        +'<div class="row-flex mt8">'
+        +'<button class="btn btn-green btn-sm" onclick="ownerPriceControl(\''+t+'\',0.25)">🚀 +25%</button>'
+        +'<button class="btn btn-green btn-sm" onclick="ownerPriceControl(\''+t+'\',1)">🚀🚀 +100%</button>'
+        +'<button class="btn btn-primary btn-sm" onclick="ownerPriceControl(\''+t+'\',5)">💥 BREAK IT</button>'
+        +'</div>'
+        +'<div class="row-flex mt8">'
+        +'<button class="btn btn-red btn-sm" onclick="ownerPriceControl(\''+t+'\',-0.25)">📉 −25%</button>'
+        +'<button class="btn btn-red btn-sm" onclick="ownerPriceControl(\''+t+'\',-0.75)">💥 −75%</button>'
+        +'</div></div>';
+    }).join("");
+}
+async function ownerPriceControl(ticker,target){
+  if(!isOwner())return;
+  const def=companyDef(ticker); if(!def)return;
+  try{
+    const payload={pressure:target,pressureTs:now()};
+    if(def.builtin)payload.builtin=true;
+    if(!companyDocs[ticker])companyDocs[ticker]={builtin:def.builtin};
+    companyDocs[ticker].pressure=target;
+    companyDocs[ticker].pressureTs=now();
+    await db.collection("companies").doc(ticker).set(payload,{merge:true});
+    const p=getPrice(ticker);
+    const label=target>0?("+"+Math.round(target*100)+"%"):(Math.round(target*100)+"%");
+    toast((target>=5?"💥 LIMITER BROKEN! ":target>0?"🚀 Pumped ":"📉 Crashed ")+ticker+" "+label+" → "+fmtFull(p),"gold");
+    sfx.win();
+    renderOwnerPanel();
+  }catch(e){toast("Couldn't move the price","bad");}
+}
+
 /* ---------------- settings ---------------- */
+const THEMES=["dark","light","purple","emerald","sunset","ocean"];
+/* ============================================================
+   v3.2 — Part 2: Levels & XP, chat mutes, IPO auctions,
+   events calendar, custom themes
+   ============================================================ */
+
+/* ---------------- levels & XP (100 XP per level) ---------------- */
+function xpLevel(xp){
+  xp=Math.max(0,xp||0);
+  const level=Math.floor(xp/100)+1;
+  return{level,into:xp-(level-1)*100,next:100};
+}
+function levelBadgeHTML(u){
+  return ' <span class="badge">🎖️ Lv '+xpLevel(u.xp||0).level+'</span>';
+}
+function xpCardHTML(u){
+  const xp=u.xp||0, L=xpLevel(xp);
+  const perks=[
+    {lvl:5,t:"💸 +1% dividends",on:L.level>=5},
+    {lvl:10,t:"🏢 $500 listing fee",on:L.level>=10},
+    {lvl:20,t:"🎖️ Lv 20 Elite badge",on:L.level>=20}
+  ];
+  return '<div class="card mt12"><div class="row-flex"><div style="flex:1"><b>🎖️ Level '+L.level+'</b>'
+    +'<div class="small muted">'+fmtNum(xp)+' XP · '+L.into+'/'+L.next+' XP to Lv '+(L.level+1)+' (10 XP per trade, +15 for a profitable one)</div></div>'
+    +'<div style="font-size:26px">🎖️</div></div>'
+    +'<div class="xp-bar"><div class="xp-fill" style="width:'+Math.round(L.into/L.next*100)+'%"></div></div>'
+    +'<div class="mt8">'+perks.map(p=>'<span class="badge" style="margin:0 4px 4px 0;'+(p.on?"border-color:var(--gold);color:var(--gold)":"")+'">'+(p.on?"✅ ":"🔒 ")+'Lv '+p.lvl+' '+p.t+'</span>').join("")+'</div></div>';
+}
+function renderFoundFee(){
+  const feeEl=$("fcFee"), btn=$("fcBtn"), note=$("fcFeeNote");
+  if(!feeEl||!btn||!myDoc)return;
+  const lvl=xpLevel(myDoc.xp||0).level;
+  const fee=lvl>=10?500:LIST_FEE;
+  feeEl.textContent=fmt$(fee)+" fee";
+  btn.textContent="🏁 Launch Company ("+fmt$(fee)+")";
+  note.textContent=lvl>=10?"🎖️ Lv 10 perk: half-price listing!":"Reach Lv 10 to cut the listing fee to $500.";
+}
+
+/* ---------------- chat moderation (mute) ---------------- */
+function isMuted(u){return !!(u&&u.mutedUntil&&u.mutedUntil>now());}
+async function doMute(uid,hours,after){
+  const target=allUsers.find(u=>u.uid===uid);
+  if(!target){toast("Player not found","bad");return;}
+  if(ownerInfo&&ownerInfo.uid===uid){toast("👑 The Owner can never be muted","bad");return;}
+  if(!isOwner()&&target.isAdmin){toast("🛡️ Admins can't mute other admins","bad");return;}
+  const until=hours==null?now()+100*365*24*3600e3:now()+hours*3600e3;
+  try{
+    await db.collection("users").doc(uid).update({mutedUntil:until});
+    toast("🔇 "+target.username+" muted"+(hours==null?" forever":" for "+hours+"h"),"gold");
+    await refreshLeaderboardData(); if(after)after();
+  }catch(e){toast("Couldn't mute — check permissions","bad");}
+}
+async function doUnmute(uid,after){
+  const target=allUsers.find(u=>u.uid===uid);
+  if(!target)return;
+  try{
+    await db.collection("users").doc(uid).update({mutedUntil:0});
+    toast("✅ "+target.username+" unmuted","good");
+    await refreshLeaderboardData(); if(after)after();
+  }catch(e){toast("Couldn't unmute","bad");}
+}
+function ownerMute(h){doMute(ownerSelUid,h,renderOwnerPanel);}
+function ownerUnmute(){doUnmute(ownerSelUid,renderOwnerPanel);}
+function adminMute(h){doMute(adminSelUid,h,renderAdminPanel);}
+function adminUnmute(){doUnmute(adminSelUid,renderAdminPanel);}
+
+/* ---------------- IPO auctions ---------------- */
+const resolvingAuctions=new Set();
+function renderAuctionBox(){
+  const box=$("auctionBox"); if(!box||!currentTicker)return;
+  const d=companyDocs[currentTicker];
+  const a=d&&d.auction;
+  if(!a||!a.active){box.innerHTML="";return;}
+  if(now()>=a.endsAt){
+    box.innerHTML='<div class="card mt12"><b>🎰 IPO auction ended</b><div class="small muted">Resolving bids — winners get their shares…</div></div>';
+    maybeResolveAuction(currentTicker);
+    return;
+  }
+  const bids=(a.bids||[]).slice().sort((x,y)=>y.price-x.price||x.ts-y.ts);
+  const bidShares=bids.reduce((s,b)=>s+(b.shares||0),0);
+  const msLeft=a.endsAt-now();
+  const cd=Math.floor(msLeft/60000)+"m "+String(Math.floor((msLeft%60000)/1000)).padStart(2,"0")+"s";
+  box.innerHTML='<div class="card mt12" style="border-color:var(--gold)"><b>🎰 IPO Auction — LIVE</b> <span class="badge">⏳ '+cd+' left</span>'
+    +'<div class="small muted">The public float ('+fmtNum(d.floatShares||0)+' shares) goes to the highest bidders. Bid your max price per share — winners pay their bid. Normal trading opens when the auction ends.</div>'
+    +'<div class="tiny muted mt8">'+fmtNum(bidShares)+' shares bid so far · '+(bids.length?("top bid "+fmtFull(bids[0].price)):"no bids yet")+'</div>'
+    +(bids.length?'<div class="mt8">'+bids.slice(0,5).map((b,i)=>'<div class="hold-row"><b>#'+(i+1)+'</b><div class="mkt-main"><div class="mkt-name">'+esc(b.username)+'</div><div class="mkt-sub">'+fmtNum(b.shares)+' shares</div></div><b>'+fmtFull(b.price)+'</b></div>').join("")+'</div>':"")
+    +'<label>Shares to bid for</label><input id="bidShares" type="number" min="1" step="1" placeholder="e.g. 100">'
+    +'<label>Your max price per share ($)</label><input id="bidPrice" type="number" min="0.01" step="0.01" placeholder="e.g. 12.50">'
+    +'<button class="btn btn-primary btn-block mt8" onclick="placeBid()">🎰 Place Bid</button></div>';
+}
+async function placeBid(){
+  const t=currentTicker; if(!t||!me||!myDoc)return;
+  const d=companyDocs[t];
+  if(!d||!d.auction||!d.auction.active||now()>=d.auction.endsAt){toast("No live auction here","bad");return;}
+  const shares=Math.floor(parseFloat($("bidShares").value)||0);
+  const price=parseFloat($("bidPrice").value)||0;
+  if(shares<1){toast("Enter how many shares","bad");return;}
+  if(!(price>=0.01)){toast("Enter your max price per share","bad");return;}
+  if(shares*price>(myDoc.cash||0)){toast("💸 You need "+fmtFull(shares*price)+" cash to cover that bid","bad");return;}
+  const bid={uid:me.uid,username:myDoc.username,shares,price,ts:now()};
+  try{
+    const fresh=await db.collection("companies").doc(t).get();
+    const cur=((fresh.data()||{}).auction||{}).bids||[];
+    const next=cur.concat([bid]).sort((x,y)=>y.price-x.price||x.ts-y.ts).slice(0,50);
+    await db.collection("companies").doc(t).update({"auction.bids":next});
+    toast("🎰 Bid placed: "+fmtNum(shares)+" shares @ "+fmtFull(price)+" max","good");
+    renderAuctionBox();
+  }catch(e){toast("Couldn't place bid","bad");}
+}
+async function maybeResolveAuction(ticker){
+  if(resolvingAuctions.has(ticker))return;
+  resolvingAuctions.add(ticker);
+  try{
+    const snap=await db.collection("companies").doc(ticker).get();
+    if(!snap.exists)return;
+    const d=snap.data(), a=d.auction;
+    if(!a||!a.active||now()<a.endsAt)return;
+    let remaining=d.floatShares||0;
+    const bids=(a.bids||[]).slice().sort((x,y)=>y.price-x.price||x.ts-y.ts);
+    const batch=db.batch();
+    let winners=0, allocated=0;
+    for(const b of bids){
+      if(remaining<=0)break;
+      const take=Math.min(b.shares||0,remaining);
+      if(take<=0)continue;
+      const cost=take*b.price;
+      const usnap=await db.collection("users").doc(b.uid).get();
+      if(!usnap.exists)continue;
+      if((usnap.data().cash||0)<cost)continue; // can't afford anymore — skip to next bidder
+      const hsnap=await db.collection("holdings").doc(b.uid+"_"+ticker).get();
+      const h=hsnap.exists?hsnap.data():{uid:b.uid,ticker,shares:0,avgCost:0,shortShares:0,shortAvg:0};
+      const ns=(h.shares||0)+take;
+      const navg=ns>0?(((h.avgCost||0)*(h.shares||0))+cost)/ns:b.price;
+      batch.set(db.collection("holdings").doc(b.uid+"_"+ticker),{uid:b.uid,ticker,shares:ns,avgCost:navg,shortShares:h.shortShares||0,shortAvg:h.shortAvg||0});
+      batch.update(db.collection("users").doc(b.uid),{cash:firebase.firestore.FieldValue.increment(-cost)});
+      batch.set(db.collection("trades").doc(),{uid:b.uid,username:b.username,ticker,type:"ipo",shares:take,price:b.price,ts:now()});
+      remaining-=take; allocated+=take; winners++;
+    }
+    batch.update(db.collection("companies").doc(ticker),{"auction.active":false,"auction.resolved":true});
+    await batch.commit();
+    if(winners>0)toast("🎰 IPO auction closed — "+winners+" winner"+(winners>1?"s":"")+" got "+fmtNum(allocated)+" shares of "+ticker+"!","gold");
+    if(currentTicker===ticker&&currentView==="company")renderCompanyPage();
+  }catch(e){/* resolution retries on next visit */}
+}
+
+/* ---------------- market events calendar ---------------- */
+function upcomingEvents(){
+  const from=now(), to=from+7*24*3600e3;
+  const evs=[];
+  const hb0=Math.floor(from/3600e3), hb1=Math.floor(to/3600e3);
+  for(let h=hb0;h<=hb1;h++){
+    const ev=newsEvent(h);
+    if(ev&&ev.start>=from&&ev.start<=to&&ev.mag>=0.15){
+      const name=ev.kind==="company"?((companyDef(ev.target)||{}).name||ev.label):ev.label;
+      evs.push({t:ev.start,icon:ev.up?"🚀":"📉",title:ev.headline,sub:name+" · "+(ev.up?"+":"−")+Math.round(ev.mag*100)+"%"});
+    }
+    const ce=crashEvent(h);
+    if(ce&&ce.start>=from&&ce.start<=to){
+      evs.push({t:ce.start,icon:ce.up?"🚀":"💥",title:ce.headline,sub:"Whole market · "+(ce.up?"+":"−")+Math.round(ce.mag*100)+"%"});
+    }
+  }
+  allTickers().forEach(t=>{
+    const def=companyDef(t); if(!def)return;
+    const q0=Math.floor((from-EPOCH)/QUARTER_MS), q1=Math.floor((to-EPOCH)/QUARTER_MS);
+    for(let q=q0;q<=q1;q++){
+      const e=earningsFor(def,EPOCH+q*QUARTER_MS+1000);
+      if(e.at>=from&&e.at<=to){
+        evs.push({t:e.at,icon:"📊",title:def.name+" reports earnings — "+(e.beat?"BEAT expected 📈":"MISS expected 📉"),sub:def.name+" · ±"+Math.round(e.mag*100)+"%"});
+      }
+    }
+    splitsInWindow(def,from,to).forEach(s=>{
+      evs.push({t:s.t,icon:"✂️",title:def.name+" stock split "+s.ratio,sub:def.name+" · shares double, price halves"});
+    });
+  });
+  evs.sort((a,b)=>a.t-b.t);
+  return evs.slice(0,80);
+}
+function renderEventsCalendar(){
+  const box=$("eventsCal"); if(!box)return;
+  const evs=upcomingEvents();
+  if(!evs.length){box.innerHTML='<div class="empty"><span class="e">📅</span>Nothing big on the calendar this week. Quiet markets…</div>';return;}
+  let html="", lastDay="";
+  evs.forEach(e=>{
+    const d=new Date(e.t);
+    const day=d.toLocaleDateString("en-US",{weekday:"long",month:"short",day:"numeric"});
+    if(day!==lastDay){html+='<div class="cal-day">'+esc(day)+'</div>';lastDay=day;}
+    const time=d.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"});
+    html+='<div class="cal-ev"><div style="font-size:22px;flex:none">'+e.icon+'</div>'
+      +'<div style="flex:1;min-width:0"><b>'+esc(e.title)+'</b><div class="small muted">'+esc(e.sub)+'</div></div>'
+      +'<div class="tiny muted" style="flex:none">'+esc(time)+'</div></div>';
+  });
+  box.innerHTML=html;
+}
+
 function syncSwitches(){
   $("soundSwitch").classList.toggle("on",soundOn);
-  $("themeSwitch").classList.toggle("on",document.documentElement.dataset.theme!=="light");
+  document.querySelectorAll("#themePicker .theme-swatch").forEach(b=>
+    b.classList.toggle("on",b.dataset.th===document.documentElement.dataset.theme));
 }
 function toggleSound(){
   soundOn=!soundOn;
@@ -3786,18 +4562,22 @@ function toggleSound(){
   if(soundOn)sfx.win();
   toast(soundOn?"🔊 Sound on":"🔇 Sound off");
 }
-function toggleTheme(){
-  const next=document.documentElement.dataset.theme==="light"?"dark":"light";
-  document.documentElement.dataset.theme=next;
-  localStorage.setItem("sk_theme",next);
+function setTheme(name){
+  if(!THEMES.includes(name))name="dark";
+  document.documentElement.dataset.theme=name;
+  localStorage.setItem("sk_theme",name);
   syncSwitches();
   if(currentView==="company")drawCompanyChart();
+}
+function toggleTheme(){
+  setTheme(document.documentElement.dataset.theme==="light"?"dark":"light");
 }
 
 /* ---------------- boot ---------------- */
 (function boot(){
   const theme=localStorage.getItem("sk_theme");
-  if(theme)document.documentElement.dataset.theme=theme;
+  if(theme&&["dark","light","purple","emerald","sunset","ocean"].includes(theme))
+    document.documentElement.dataset.theme=theme;
   syncSwitches();
   renderUpdateLog();
   initFirebase();
