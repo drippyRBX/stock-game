@@ -1596,7 +1596,8 @@ async function executeTrade(ticker,side,shares,quiet,copy){
   if(!def){toast("Company not found","bad");throw new Error("no company");}
   if(side==="buy"&&def.auction&&def.auction.active&&now()<def.auction.endsAt){toast("🎰 IPO auction is live — place a bid instead!","bad");throw new Error("auction");}
   const price=getPrice(ticker), total=shares*price;
-  const h=Object.assign({uid:me.uid,ticker,shares:0,avgCost:0,shortShares:0,shortAvg:0},myHoldings[ticker]||{});
+  const h=Object.assign({uid:me.uid,ticker,shares:0,avgCost:0,shortShares:0,shortAvg:0,splitIdx:splitCount(def,now())},myHoldings[ticker]||{});
+  if(h.splitIdx===undefined)h.splitIdx=splitCount(def,now());
   const entryCost=(side==="sell"?h.avgCost:(side==="cover"?h.shortAvg:0))||0;
   const xpGain=10+(((side==="sell"&&price>entryCost)||(side==="cover"&&entryCost>price))?15:0);
   const cash=myDoc.cash||0;
@@ -2890,6 +2891,7 @@ async function applySplitsToMyHoldings(){
     if(!def||!def.builtin)return;
     const h=myHoldings[t];
     const cur=splitCount(def,now());
+    if(h.splitIdx===undefined){updates.push({ticker:t,shares:h.shares||0,avgCost:h.avgCost||0,shortShares:h.shortShares||0,shortAvg:h.shortAvg||0,splitIdx:cur,stampOnly:true});return;}
     const seen=h.splitIdx||0;
     if(cur>seen){
       const f=Math.pow(2,cur-seen);
@@ -2906,7 +2908,7 @@ async function applySplitsToMyHoldings(){
         {shares:u.shares,avgCost:u.avgCost,shortShares:u.shortShares,shortAvg:u.shortAvg,splitIdx:u.splitIdx});
     });
     await batch.commit();
-    updates.forEach(u=>toast("✂️ "+u.ticker+" split 2:1 — your shares doubled!","gold"));
+    updates.filter(u=>!u.stampOnly).forEach(u=>toast("✂️ "+u.ticker+" split 2:1 — your shares doubled!","gold"));
   }catch(e){}finally{splitBusy=false;}
 }
 
