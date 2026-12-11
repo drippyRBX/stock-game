@@ -73,6 +73,7 @@ h1,h2,h3{margin:0}
 .badge{display:inline-flex;align-items:center;gap:4px;background:var(--card2);border:1px solid var(--border);
   border-radius:999px;padding:2px 9px;font-size:11.5px;font-weight:700;color:var(--muted)}
 .badge.owner{background:linear-gradient(135deg,#f59e0b,#f97316);color:#1a1205;border:none}
+.badge.admin{background:linear-gradient(135deg,#3b82f6,#1d4ed8);color:#fff;border:none}
 
 /* ---------- auth ---------- */
 #authScreen{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px 14px}
@@ -481,7 +482,7 @@ input[type="file"]{padding:9px}
       <button class="menu-row" onclick="openGiftCash()">💵 Gift Cash to a Player <span class="arr">›</span></button>
       <button class="menu-row" onclick="openGiftShares()">🎁 Gift Shares to a Player <span class="arr">›</span></button>
       <div id="referralBox"></div>
-      <button class="menu-row" onclick="showView('log')">📜 Update Log <span class="badge">v3.0</span><span class="arr">›</span></button>
+      <button class="menu-row" onclick="showView('log')">📜 Update Log <span class="badge">v3.1</span><span class="arr">›</span></button>
       <div id="ownerMenuBox"></div>
       <button class="btn btn-ghost btn-block mt8" onclick="doLogout()">Log Out</button>
     </section>
@@ -510,6 +511,14 @@ input[type="file"]{padding:9px}
       <button class="back-btn" onclick="showView('profile')">‹ Back</button>
       <div class="view-title">👑 Owner Panel</div>
       <div id="ownerPanel"></div>
+    </section>
+
+    <!-- ===== ADMIN PANEL ===== -->
+    <section class="view" id="view-admin">
+      <button class="back-btn" onclick="showView('profile')">‹ Back</button>
+      <div class="view-title">🛡️ Admin Panel</div>
+      <div class="tiny muted" style="margin-bottom:12px">Admins can ban and unban regular players. The Owner and other admins can never be banned.</div>
+      <div id="adminPanel"></div>
     </section>
 
   </main>
@@ -633,6 +642,7 @@ let chartTF="1D";
 let tradeSide="buy", tradeMode="shares";
 let lastPrices={};
 let ownerSelUid=null;
+let adminSelUid=null;
 let chatSeenCount=0, firstChatLoad=true;
 let limitBusy=false, achBusy=false;
 let soundOn=localStorage.getItem("sk_sound")!=="0";
@@ -648,6 +658,7 @@ let mangekyoCache={t:0,picks:null};
 const START_CASH=10000, LIST_FEE=1000;
 
 function isOwner(){return !!(me&&ownerInfo&&ownerInfo.uid===me.uid);}
+function isAdmin(){return !!(myDoc&&myDoc.isAdmin);}
 function myName(){return myDoc?(myDoc.profile&&myDoc.profile.displayName||myDoc.username):"";}
 
 /* ---------------- company definitions & price sim ---------------- */
@@ -1952,7 +1963,7 @@ function renderRanks(){
     return '<div class="rank-row'+(me&&u.uid===me.uid?" me":"")+'" onclick="openPlayer(\''+u.uid+'\')">'
       +'<div class="rank-num">'+(medals[r.rank-1]||"#"+r.rank)+'</div>'
       +avatarHTML(u)
-      +'<div class="mkt-main"><div class="mkt-name">'+esc(p.displayName||u.username)+(isOwn?' 👑':"")
+      +'<div class="mkt-main"><div class="mkt-name">'+esc(p.displayName||u.username)+(isOwn?' 👑':"")+((!isOwn&&u.isAdmin)?' 🛡️':"")
       +(u.banned?' <span class="badge">BANNED</span>':"")+'</div>'
       +'<div class="mkt-sub">@'+esc(u.username)+(u.title?' · '+esc(u.title):"")+'</div></div>'
       +'<div class="mkt-right"><div class="mkt-price gold">'+fmt$(r.worth)+'</div>'
@@ -1974,9 +1985,10 @@ function profileCardHTML(u,worth,extraStats){
   return '<div class="card profile-card">'+bannerHTML(u)
     +'<div class="profile-body">'
     +'<div class="profile-ava">'+avatarHTML(u,"lg")+'</div>'
-    +'<div style="font-size:23px;font-weight:900;margin-top:8px">'+esc(p.displayName||u.username)+(isOwn?' 👑':"")+'</div>'
+    +'<div style="font-size:23px;font-weight:900;margin-top:8px">'+esc(p.displayName||u.username)+(isOwn?' 👑':"")+((!isOwn&&u.isAdmin)?' 🛡️':"")+'</div>'
     +'<div class="small muted bold">@'+esc(u.username)
     +(isOwn?' · <span class="badge owner">👑 Owner</span>':(u.title?' · '+esc(u.title):""))
+    +((!isOwn&&u.isAdmin)?' · <span class="badge admin">🛡️ Admin</span>':"")
     +(u.banned?' · <span class="badge">BANNED</span>':"")
     +(ownerInfo&&ownerInfo.lastSeasonWinnerUid===u.uid?' · <span class="badge owner">🏆 Season Winner</span>':"")+'</div>'     +(p.bio?'<div class="mt8" style="white-space:pre-wrap;word-break:break-word">'+esc(p.bio)+'</div>':"")
     +'<div class="stat-grid">'
@@ -2354,7 +2366,7 @@ function renderChat(scrollBottom){
     return '<div class="chat-msg'+(mine?" mine":"")+'">'
       +'<div onclick="openPlayer(\''+esc(m.uid)+'\')" style="cursor:pointer">'+avatarHTML(u,"sm")+'</div>'
       +'<div class="chat-bubble" onclick="openReactPicker(\''+m.id+'\')"><div class="chat-name" onclick="event.stopPropagation();openPlayer(\''+esc(m.uid)+'\')">'
-      +esc(m.username)+(isOwn?' 👑':"")+'</div>'
+      +esc(m.username)+(isOwn?' 👑':"")+((!isOwn&&u&&u.isAdmin)?' 🛡️':"")+'</div>'
       +'<div class="chat-text">'+text+'</div>'
       +(reactHTML?'<div class="react-row">'+reactHTML+'</div>':"")
       +'<div class="chat-time">'+timeAgo(m.ts)+' · tap to react</div></div></div>';
@@ -2380,7 +2392,9 @@ function updateOwnerMenu(){
   const box=$("ownerMenuBox"); if(!box)return;
   box.innerHTML=isOwner()
     ?'<button class="menu-row" style="border-color:var(--gold)" onclick="openOwner()">👑 Owner Panel <span class="arr">›</span></button>'
-    :"";
+    :(myDoc&&myDoc.isAdmin
+      ?'<button class="menu-row" style="border-color:#3b82f6" onclick="openAdmin()">🛡️ Admin Panel <span class="arr">›</span></button>'
+      :"");
 }
 async function openOwner(){
   if(!isOwner())return;
@@ -2416,7 +2430,7 @@ function renderOwnerPanel(){
         const isOwn=ownerInfo&&ownerInfo.uid===u.uid;
         return '<div class="owner-user'+(ownerSelUid===u.uid?" sel":"")+'" onclick="ownerSelUid=\''+u.uid+'\';renderOwnerPanel()">'
           +avatarHTML(u,"sm")
-          +'<div style="flex:1;min-width:0"><b>'+esc((u.profile&&u.profile.displayName)||u.username)+'</b>'+(isOwn?" 👑":"")
+          +'<div style="flex:1;min-width:0"><b>'+esc((u.profile&&u.profile.displayName)||u.username)+'</b>'+(isOwn?" 👑":"")+((!isOwn&&u.isAdmin)?" 🛡️":"")
           +(u.banned?' <span class="badge">BANNED</span>':"")
           +'<div class="tiny muted">@'+esc(u.username)+' · cash '+fmt$(u.cash||0)+' · worth '+fmt$(userNetWorth(u,allHoldings))+'</div></div>'
           +'</div>';
@@ -2433,7 +2447,15 @@ function renderOwnerPanel(){
         ?'<button class="btn btn-ghost" disabled>👑 Owner can\'t be banned</button>'
         :'<button class="btn '+(sel.banned?"btn-green":"btn-red")+'" onclick="ownerBanToggle()">'+(sel.banned?"✅ Unban":"🚫 Ban")+'</button>')
       +'<button class="btn btn-ghost" onclick="ownerReset()">♻️ Reset Account</button></div>'
-      +'<div class="tiny muted mt8">Reset = cash back to $10,000, all holdings cleared.</div></div>'
+      +'<div class="row-flex mt8">'
+      +(ownerInfo&&ownerInfo.uid===sel.uid
+        ?'<button class="btn btn-ghost" disabled>👑 Owner is always an Admin</button>'
+        :'<button class="btn '+(sel.isAdmin?"btn-red":"btn-primary")+'" onclick="ownerAdminToggle()">'+(sel.isAdmin?"⭐ Remove Admin":"⭐ Make Admin")+'</button>')
+      +'</div>'
+      +'<label class="mt8">Custom title (shows on their profile &amp; leaderboard)</label>'
+      +'<input id="ownTitle" maxlength="30" placeholder="e.g. 🤖 AI Manager" value="'+esc(ownerInfo&&ownerInfo.uid===sel.uid?"":(sel.title||""))+'" '+(ownerInfo&&ownerInfo.uid===sel.uid?"disabled":"")+'>'
+      +'<div class="row-flex mt8"><button class="btn btn-primary" onclick="ownerSetTitle()" '+(ownerInfo&&ownerInfo.uid===sel.uid?"disabled":"")+'>✏️ Set Title</button></div>'
+      +'<div class="tiny muted mt8">Reset = cash back to $10,000, all holdings cleared. Empty title + Set Title clears a custom title.</div></div>'
       :'<div class="small muted center mt12">Tap a player to manage them.</div>')
 
     +'<div class="section-title">🏢 Player Companies ('+playerCos.length+')</div>'
@@ -2474,6 +2496,27 @@ async function ownerBanToggle(){
     toast(sel.banned?"✅ Unbanned "+sel.username:"🚫 Banned "+sel.username,"gold");
     await refreshLeaderboardData(); renderOwnerPanel();
   }catch(e){toast("Couldn't change ban status","bad");}
+}
+async function ownerAdminToggle(){
+  const sel=allUsers.find(u=>u.uid===ownerSelUid);
+  if(!sel)return;
+  if(ownerInfo&&ownerInfo.uid===sel.uid){toast("👑 The Owner is always an Admin","bad");return;}
+  try{
+    await db.collection("users").doc(sel.uid).update({isAdmin:!sel.isAdmin});
+    toast(sel.isAdmin?"⭐ Removed Admin from "+sel.username:"⭐ "+sel.username+" is now an Admin","gold");
+    await refreshLeaderboardData(); renderOwnerPanel();
+  }catch(e){toast("Couldn't change admin status","bad");}
+}
+async function ownerSetTitle(){
+  const sel=allUsers.find(u=>u.uid===ownerSelUid);
+  if(!sel)return;
+  if(ownerInfo&&ownerInfo.uid===sel.uid){toast("👑 The Owner's title can't change","bad");return;}
+  const t=($("ownTitle").value||"").trim().slice(0,30);
+  try{
+    await db.collection("users").doc(sel.uid).update({title:t});
+    toast(t?"✏️ Title set for "+sel.username:"✏️ Title cleared for "+sel.username,"good");
+    await refreshLeaderboardData(); renderOwnerPanel();
+  }catch(e){toast("Couldn't set title","bad");}
 }
 async function ownerReset(){
   const sel=allUsers.find(u=>u.uid===ownerSelUid);
@@ -2517,10 +2560,69 @@ async function ownerDeleteConfirm(ticker){
   }catch(e){toast("Couldn't delete company","bad");}
 }
 
+/* ---------------- admin panel (non-owner admins: ban/unban only) ---------------- */
+async function openAdmin(){
+  if(!myDoc||!myDoc.isAdmin||isOwner())return;
+  showView("admin");
+  $("adminPanel").innerHTML='<div class="empty">Loading players…</div>';
+  await refreshLeaderboardData();
+  renderAdminPanel();
+}
+function renderAdminPanel(){
+  const box=$("adminPanel"); if(!box)return;
+  const players=allUsers.slice().sort((a,b)=>userNetWorth(b,allHoldings)-userNetWorth(a,allHoldings));
+  const sel=allUsers.find(u=>u.uid===adminSelUid);
+  box.innerHTML=
+    '<div class="section-title">👥 Players ('+players.length+')</div>'
+    +'<input id="admSearch" placeholder="🔍 Search players…" oninput="renderAdminPanel()" class="mb12" value="'+esc(($("admSearch")||{}).value||"")+'">'
+    +players.filter(u=>{
+        const q=(($("admSearch")||{}).value||"").toLowerCase();
+        return !q||(u.username||"").toLowerCase().includes(q);
+      }).map(u=>{
+        const isOwn=ownerInfo&&ownerInfo.uid===u.uid;
+        return '<div class="owner-user'+(adminSelUid===u.uid?" sel":"")+'" onclick="adminSelUid=\''+u.uid+'\';renderAdminPanel()">'
+          +avatarHTML(u,"sm")
+          +'<div style="flex:1;min-width:0"><b>'+esc((u.profile&&u.profile.displayName)||u.username)+'</b>'+(isOwn?" 👑":"")+((!isOwn&&u.isAdmin)?" 🛡️":"")
+          +(u.banned?' <span class="badge">BANNED</span>':"")
+          +'<div class="tiny muted">@'+esc(u.username)+(u.title?' · '+esc(u.title):"")+' · worth '+fmt$(userNetWorth(u,allHoldings))+'</div></div>'
+          +'</div>';
+      }).join("")
+    +(sel?
+      '<div class="card mt12" style="border-color:#3b82f6"><b>Selected: '+esc(sel.username)+'</b>'
+      +'<div class="tiny muted mt8">Cash '+fmt$(sel.cash||0)+' · Net worth '+fmt$(userNetWorth(sel,allHoldings))+'</div>'
+      +'<div class="row-flex mt8">'
+      +(ownerInfo&&ownerInfo.uid===sel.uid
+        ?'<button class="btn btn-ghost" disabled>👑 The Owner can never be banned</button>'
+        :(sel.isAdmin
+          ?'<button class="btn btn-ghost" disabled>🛡️ Admins can\'t ban other admins</button>'
+          :'<button class="btn '+(sel.banned?"btn-green":"btn-red")+'" onclick="adminBanToggle()">'+(sel.banned?"✅ Unban":"🚫 Ban")+'</button>'))
+      +'</div></div>'
+      :'<div class="small muted center mt12">Tap a player to manage them.</div>');
+}
+async function adminBanToggle(){
+  const sel=allUsers.find(u=>u.uid===adminSelUid);
+  if(!sel)return;
+  if(!myDoc||!myDoc.isAdmin||isOwner()){toast("Only admins can do that","bad");return;}
+  if(ownerInfo&&ownerInfo.uid===sel.uid){toast("👑 The Owner can never be banned","bad");return;}
+  if(sel.isAdmin){toast("🛡️ Admins can't ban other admins","bad");return;}
+  try{
+    await db.collection("users").doc(sel.uid).update({banned:!sel.banned});
+    toast(sel.banned?"✅ Unbanned "+sel.username:"🚫 Banned "+sel.username,"gold");
+    await refreshLeaderboardData(); renderAdminPanel();
+  }catch(e){toast("Couldn't change ban status","bad");}
+}
+
 /* ---------------- update log ---------------- */
 function renderUpdateLog(){
   $("updateLog").innerHTML=
-    '<div class="log-ver">👁️ v3.0 — The Eye Powers Update</div><ul class="log-list">'
+    '<div class="log-ver">🛡️ v3.1 — The Admin Update</div><ul class="log-list">'
+    +'<li>🛡️ <b>Admin role</b> — the Owner can promote any player to Admin from the Owner Panel (⭐ Make Admin)</li>'
+    +'<li>🚫 <b>Admin Panel</b> — admins can ban and unban regular players. Admins can NEVER ban the Owner, and NEVER ban other admins</li>'
+    +'<li>✏️ <b>Custom titles</b> — the Owner can set a title on any player (like 🤖 AI Manager), shown on profiles, the leaderboard and chat</li>'
+    +'<li>🛡️ <b>Admin badge</b> — admins get a blue 🛡️ Admin badge everywhere the 👑 Owner badge shows</li>'
+    +'<li>🔒 <b>Owner stays in charge</b> — only the Owner can give or remove admin, change titles, or touch cash, resets, companies and announcements</li>'
+    +'</ul>'
+    +'<div class="log-ver">👁️ v3.0 — The Eye Powers Update</div><ul class="log-list">'
     +'<li>👆 <b>Chart scrubbing</b> — drag your finger across any chart to see the price, time &amp; % change at that point (company charts + net worth history)</li>'
     +'<li>🕯️ <b>Candlestick charts</b> — switch any company chart between line and candles</li>'
     +'<li>🍩 <b>Portfolio donut chart</b> — your allocation at a glance</li>'
