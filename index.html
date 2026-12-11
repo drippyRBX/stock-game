@@ -612,24 +612,24 @@ const now = ()=>Date.now();
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function fmt$(v){
   const neg=v<0; v=Math.abs(v);
+  const suf=["","K","M","B","T","Q","Qi","Sx","Sp","Oc","No","Dc"];
+  let i=0;
+  while(v>=1000&&i<suf.length-1){v/=1000;i++;}
   let s;
-  if(v>=1e15)s=(v/1e15).toFixed(2)+"Q";
-  else if(v>=1e12)s=(v/1e12).toFixed(2)+"T";
-  else if(v>=1e9)s=(v/1e9).toFixed(2)+"B";
-  else if(v>=1e6)s=(v/1e6).toFixed(2)+"M";
-  else if(v>=1e4)s=(v/1e3).toFixed(1)+"K";
-  else s=v.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+  if(i===0)s=v.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+  else if(i===1)s=v.toFixed(1)+"K";
+  else s=v.toFixed(2)+suf[i];
   return (neg?"-$":"$")+s;
 }
 function fmtFull(v){const neg=v<0;return (neg?"-$":"$")+Math.abs(v).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});}
 function fmtNum(v){
   v=Math.abs(v);
-  if(v>=1e15)return (v/1e15).toFixed(2)+"Q";
-  if(v>=1e12)return (v/1e12).toFixed(2)+"T";
-  if(v>=1e9)return (v/1e9).toFixed(2)+"B";
-  if(v>=1e6)return (v/1e6).toFixed(2)+"M";
-  if(v>=1e3)return (v/1e3).toFixed(1)+"K";
-  return Math.round(v).toLocaleString("en-US");
+  const suf=["","K","M","B","T","Q","Qi","Sx","Sp","Oc","No","Dc"];
+  let i=0;
+  while(v>=1000&&i<suf.length-1){v/=1000;i++;}
+  if(i===0)return Math.round(v).toLocaleString("en-US");
+  if(i===1)return v.toFixed(1)+"K";
+  return v.toFixed(2)+suf[i];
 }
 function fmtPct(v){return (v>=0?"+":"")+v.toFixed(2)+"%";}
 function timeAgo(ts){
